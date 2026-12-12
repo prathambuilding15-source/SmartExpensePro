@@ -7,6 +7,7 @@ data class TxRow(
     @Embedded val tx: TransactionEntity,
     val categoryName: String?,
     val categoryColor: Long?,
+    val categoryIcon: String?,
     val subcategoryName: String?,
     val paymentMethodName: String?,
     val paymentKind: String?,

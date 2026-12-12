@@ -14,20 +14,20 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountBalance
-import androidx.compose.material.icons.filled.AdminPanelSettings
-import androidx.compose.material.icons.filled.Backup
-import androidx.compose.material.icons.filled.Category
-import androidx.compose.material.icons.filled.DeleteSweep
-import androidx.compose.material.icons.filled.Group
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.HourglassTop
-import androidx.compose.material.icons.filled.Logout
-import androidx.compose.material.icons.filled.Payments
-import androidx.compose.material.icons.filled.Repeat
-import androidx.compose.material.icons.filled.Savings
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.rounded.AccountBalance
+import androidx.compose.material.icons.rounded.AdminPanelSettings
+import androidx.compose.material.icons.rounded.Backup
+import androidx.compose.material.icons.rounded.Category
+import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.Group
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.HourglassTop
+import androidx.compose.material.icons.rounded.Logout
+import androidx.compose.material.icons.rounded.Payments
+import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.Savings
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.FilterChip
@@ -116,17 +116,17 @@ class MoreViewModel @Inject constructor(session: SessionManager, tx: Transaction
 private data class MenuEntry(val label: Int, val icon: ImageVector, val route: String, val permission: Permission?)
 
 private val MENU = listOf(
-    MenuEntry(R.string.pending_approvals, Icons.Filled.HourglassTop, Routes.APPROVALS, null),
-    MenuEntry(R.string.outstanding, Icons.Filled.Payments, Routes.OUTSTANDING, null),
-    MenuEntry(R.string.categories, Icons.Filled.Category, Routes.CATEGORIES, Permission.MANAGE_MASTERS),
-    MenuEntry(R.string.payment_methods, Icons.Filled.AccountBalance, Routes.METHODS, Permission.MANAGE_MASTERS),
-    MenuEntry(R.string.parties, Icons.Filled.Group, Routes.PARTIES, Permission.MANAGE_MASTERS),
-    MenuEntry(R.string.budgets, Icons.Filled.Savings, Routes.BUDGETS, Permission.MANAGE_BUDGETS),
-    MenuEntry(R.string.recurring, Icons.Filled.Repeat, Routes.RECURRING, Permission.MANAGE_RECURRING),
-    MenuEntry(R.string.users_roles, Icons.Filled.AdminPanelSettings, Routes.USERS, Permission.MANAGE_USERS),
-    MenuEntry(R.string.audit_log, Icons.Filled.History, Routes.AUDIT, Permission.VIEW_AUDIT_LOG),
-    MenuEntry(R.string.trash, Icons.Filled.DeleteSweep, Routes.TRASH, null),
-    MenuEntry(R.string.settings, Icons.Filled.Settings, Routes.SETTINGS, null),
+    MenuEntry(R.string.pending_approvals, Icons.Rounded.HourglassTop, Routes.APPROVALS, null),
+    MenuEntry(R.string.outstanding, Icons.Rounded.Payments, Routes.OUTSTANDING, null),
+    MenuEntry(R.string.categories, Icons.Rounded.Category, Routes.CATEGORIES, Permission.MANAGE_MASTERS),
+    MenuEntry(R.string.payment_methods, Icons.Rounded.AccountBalance, Routes.METHODS, Permission.MANAGE_MASTERS),
+    MenuEntry(R.string.parties, Icons.Rounded.Group, Routes.PARTIES, Permission.MANAGE_MASTERS),
+    MenuEntry(R.string.budgets, Icons.Rounded.Savings, Routes.BUDGETS, Permission.MANAGE_BUDGETS),
+    MenuEntry(R.string.recurring, Icons.Rounded.Repeat, Routes.RECURRING, Permission.MANAGE_RECURRING),
+    MenuEntry(R.string.users_roles, Icons.Rounded.AdminPanelSettings, Routes.USERS, Permission.MANAGE_USERS),
+    MenuEntry(R.string.audit_log, Icons.Rounded.History, Routes.AUDIT, Permission.VIEW_AUDIT_LOG),
+    MenuEntry(R.string.trash, Icons.Rounded.DeleteSweep, Routes.TRASH, null),
+    MenuEntry(R.string.settings, Icons.Rounded.Settings, Routes.SETTINGS, null),
 )
 
 @Composable
@@ -141,7 +141,7 @@ fun MoreScreen(navigate: (String) -> Unit, onLogout: () -> Unit, vm: MoreViewMod
                 ListItem(
                     headlineContent = { Text(u.displayName, style = MaterialTheme.typography.titleMedium) },
                     supportingContent = { Text("@" + u.username + " · " + roleLabel(u.role)) },
-                    leadingContent = { Icon(Icons.Filled.Shield, contentDescription = null) },
+                    leadingContent = { Icon(Icons.Rounded.Shield, contentDescription = null) },
                 )
                 HorizontalDivider()
             }
@@ -161,7 +161,7 @@ fun MoreScreen(navigate: (String) -> Unit, onLogout: () -> Unit, vm: MoreViewMod
                 HorizontalDivider()
                 ListItem(
                     headlineContent = { Text(stringResource(R.string.logout), color = MaterialTheme.colorScheme.error) },
-                    leadingContent = { Icon(Icons.Filled.Logout, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+                    leadingContent = { Icon(Icons.Rounded.Logout, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
                     modifier = Modifier.clickable(onClick = onLogout),
                 )
                 Text(
@@ -309,7 +309,7 @@ fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = hiltViewModel()) 
                         modifier = Modifier.padding(horizontal = Spacing.lg))
                     Row(Modifier.padding(Spacing.lg), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                         OutlinedButton(enabled = !busy, onClick = { createDoc.launch("SmartExpensePro_${LocalDate.now()}.sepbak") }, modifier = Modifier.weight(1f)) {
-                            Icon(Icons.Filled.Backup, contentDescription = null); Text(" " + stringResource(R.string.create_backup))
+                            Icon(Icons.Rounded.Backup, contentDescription = null); Text(" " + stringResource(R.string.create_backup))
                         }
                         OutlinedButton(enabled = !busy, onClick = { openDoc.launch(arrayOf("*/*")) }, modifier = Modifier.weight(1f)) {
                             Text(stringResource(R.string.restore_backup))

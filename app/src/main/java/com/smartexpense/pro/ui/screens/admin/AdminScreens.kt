@@ -11,11 +11,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Cancel
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Cancel
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
@@ -110,10 +110,10 @@ fun ApprovalsScreen(onBack: () -> Unit, navigate: (String) -> Unit, vm: Approval
                         Text(stringResource(R.string.by_user, r.creatorName ?: "—"), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
                         if (vm.canAct(r)) {
                             TextButton(onClick = { pending = r.tx.id to Decision.REJECT }) {
-                                Icon(Icons.Filled.Cancel, contentDescription = null); Text(stringResource(R.string.reject))
+                                Icon(Icons.Rounded.Cancel, contentDescription = null); Text(stringResource(R.string.reject))
                             }
                             TextButton(onClick = { pending = r.tx.id to Decision.APPROVE }) {
-                                Icon(Icons.Filled.CheckCircle, contentDescription = null); Text(stringResource(R.string.approve))
+                                Icon(Icons.Rounded.CheckCircle, contentDescription = null); Text(stringResource(R.string.approve))
                             }
                         } else {
                             Text(stringResource(R.string.cannot_approve_own), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
@@ -156,14 +156,14 @@ fun UsersScreen(onBack: () -> Unit, vm: UsersViewModel = hiltViewModel()) {
     var creating by remember { mutableStateOf(false) }
     Scaffold(
         topBar = { AppTopBar(stringResource(R.string.users_roles), onBack = onBack) },
-        floatingActionButton = { FloatingActionButton(onClick = { creating = true }) { Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.add_user)) } },
+        floatingActionButton = { FloatingActionButton(onClick = { creating = true }) { Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.add_user)) } },
     ) { pad ->
         LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(horizontal = Spacing.lg)) {
             item { RoleMatrix() }
             items(users, key = { it.id }) { u ->
                 val locked = u.lockedUntil > System.currentTimeMillis()
                 ListItem(
-                    leadingContent = { Icon(Icons.Filled.Person, contentDescription = null) },
+                    leadingContent = { Icon(Icons.Rounded.Person, contentDescription = null) },
                     headlineContent = { Text(u.displayName + if (u.id == vm.me?.id) " (" + stringResource(R.string.you) + ")" else "") },
                     supportingContent = {
                         Text(listOfNotNull("@" + u.username, roleLabel(u.role), if (!u.active) stringResource(R.string.inactive) else null, if (locked) stringResource(R.string.locked) else null).joinToString(" · "))
@@ -278,7 +278,7 @@ fun AuditLogScreen(onBack: () -> Unit, vm: AuditViewModel = hiltViewModel()) {
         OutlinedTextField(query, { query = it }, placeholder = { Text(stringResource(R.string.search_hint)) }, singleLine = true,
             modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg))
         LazyColumn(contentPadding = PaddingValues(Spacing.lg)) {
-            if (shown.isEmpty()) item { EmptyState(R.string.no_items, icon = Icons.Filled.History) }
+            if (shown.isEmpty()) item { EmptyState(R.string.no_items, icon = Icons.Rounded.History) }
             items(shown, key = { it.id }) { a ->
                 Column(Modifier.padding(vertical = 6.dp)) {
                     Text("${a.action} · ${a.entityType}${a.entityId?.let { " #$it" } ?: ""}", style = MaterialTheme.typography.bodyMedium)

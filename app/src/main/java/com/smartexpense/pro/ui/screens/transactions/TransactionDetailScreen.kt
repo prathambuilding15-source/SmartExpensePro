@@ -18,15 +18,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AttachFile
-import androidx.compose.material.icons.filled.Cancel
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.rounded.AttachFile
+import androidx.compose.material.icons.rounded.Cancel
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -166,19 +166,19 @@ fun TransactionDetailScreen(onBack: () -> Unit, navigate: (String) -> Unit, vm: 
             if (ready != null) {
                 val r = ready.row
                 if (vm.canCreate()) IconButton(onClick = { vm.duplicate { navigate(Routes.txDetail(it)) } }) {
-                    Icon(Icons.Filled.ContentCopy, contentDescription = stringResource(R.string.duplicate))
+                    Icon(Icons.Rounded.ContentCopy, contentDescription = stringResource(R.string.duplicate))
                 }
                 if (vm.canEdit(r)) IconButton(onClick = { navigate(Routes.txEdit(r.tx.id, r.tx.type.name)) }) {
-                    Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.edit))
+                    Icon(Icons.Rounded.Edit, contentDescription = stringResource(R.string.edit))
                 }
                 if (vm.canDelete(r)) IconButton(onClick = { confirmDelete = true }) {
-                    Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.delete))
+                    Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.delete))
                 }
             }
         })
         when (val l = load) {
             DetailLoad.Loading -> LoadingBox()
-            DetailLoad.Missing -> EmptyState(R.string.not_found_or_private, icon = Icons.Filled.Lock)
+            DetailLoad.Missing -> EmptyState(R.string.not_found_or_private, icon = Icons.Rounded.Lock)
             is DetailLoad.Ready -> DetailBody(l.row, vm, onPay = { showPay = true }, onDecide = { decision = it }, onView = { viewing = it })
         }
     }
@@ -233,10 +233,10 @@ private fun DetailBody(
         if (vm.canDecide(r)) {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 Button(onClick = { onDecide(Decision.APPROVE) }, modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Filled.CheckCircle, contentDescription = null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.approve))
+                    Icon(Icons.Rounded.CheckCircle, contentDescription = null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.approve))
                 }
                 OutlinedButton(onClick = { onDecide(Decision.REJECT) }, modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Filled.Cancel, contentDescription = null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.reject))
+                    Icon(Icons.Rounded.Cancel, contentDescription = null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.reject))
                 }
             }
         }
@@ -272,7 +272,7 @@ private fun DetailBody(
                         Text(listOfNotNull(DateRanges.formatDate(p.date), methods.firstOrNull { it.id == p.paymentMethodId }?.name, p.note.takeIf { it.isNotBlank() }).joinToString(" · "))
                     },
                     trailingContent = {
-                        if (vm.canDeletePayment()) IconButton(onClick = { vm.deletePayment(p) }) { Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.delete)) }
+                        if (vm.canDeletePayment()) IconButton(onClick = { vm.deletePayment(p) }) { Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.delete)) }
                     },
                 )
             }
@@ -302,7 +302,7 @@ private fun DetailBody(
             stringResource(R.string.receipts),
             action = {
                 if (vm.canEdit(r)) TextButton(onClick = { picker.launch(arrayOf("image/*", "application/pdf")) }) {
-                    Icon(Icons.Filled.AttachFile, contentDescription = null); Text(stringResource(R.string.attach))
+                    Icon(Icons.Rounded.AttachFile, contentDescription = null); Text(stringResource(R.string.attach))
                 }
             },
         ) {
@@ -310,13 +310,13 @@ private fun DetailBody(
             attachments.forEach { a ->
                 ListItem(
                     modifier = Modifier.heightIn(min = Spacing.minTouch),
-                    leadingContent = { Icon(if (a.mimeType.startsWith("image/")) Icons.Filled.Image else Icons.Filled.Description, contentDescription = null) },
+                    leadingContent = { Icon(if (a.mimeType.startsWith("image/")) Icons.Rounded.Image else Icons.Rounded.Description, contentDescription = null) },
                     headlineContent = { Text(a.originalName, maxLines = 1) },
                     supportingContent = { Text("${a.sizeBytes / 1024} KB · " + stringResource(R.string.encrypted)) },
                     trailingContent = {
                         Row {
                             TextButton(onClick = { onView(a) }) { Text(stringResource(R.string.view)) }
-                            if (vm.canEdit(r)) IconButton(onClick = { vm.deleteAttachment(a) }) { Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.remove)) }
+                            if (vm.canEdit(r)) IconButton(onClick = { vm.deleteAttachment(a) }) { Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.remove)) }
                         }
                     },
                 )

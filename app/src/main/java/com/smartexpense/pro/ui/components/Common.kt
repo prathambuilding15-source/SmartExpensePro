@@ -9,14 +9,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.Inbox
-import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Inbox
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -55,10 +56,10 @@ import com.smartexpense.pro.ui.theme.Spacing
 @Composable
 fun AppTopBar(title: String, onBack: (() -> Unit)? = null, actions: @Composable () -> Unit = {}) {
     TopAppBar(
-        title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() }) },
+        title = { Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() }) },
         navigationIcon = {
             if (onBack != null) {
-                IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back)) }
+                IconButton(onClick = onBack) { Icon(Icons.Rounded.ArrowBack, contentDescription = stringResource(R.string.cd_back)) }
             }
         },
         actions = { actions() },
@@ -76,19 +77,30 @@ fun SectionCard(
     Card(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         shape = MaterialTheme.shapes.large,
     ) {
-        Column(Modifier.padding(Spacing.lg)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.md)) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 40.dp)) {
                 Text(
                     title, style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.weight(1f).semantics { heading() },
                 )
                 action?.invoke()
             }
-            Spacer(Modifier.height(Spacing.md))
+            Spacer(Modifier.height(Spacing.sm))
             content()
+        }
+    }
+}
+
+/** Rounded-square tinted icon used for list leading icons, quick actions and accounts. */
+@Composable
+fun IconBadge(icon: ImageVector, tint: Color, container: Color, size: Int = 40, modifier: Modifier = Modifier) {
+    Surface(color = container, shape = MaterialTheme.shapes.small, modifier = modifier.size(size.dp)) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size((size * 0.5f).dp))
         }
     }
 }
@@ -118,8 +130,8 @@ fun StatusChip(status: ApprovalStatus) {
         ApprovalStatus.PENDING_OWNER -> stringResource(R.string.status_pending_owner) to AppTheme.finance.pending
         ApprovalStatus.REJECTED -> stringResource(R.string.status_rejected) to AppTheme.finance.expense
     }
-    Surface(color = color.copy(alpha = 0.12f), shape = CircleShape) {
-        Text(label, color = color, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
+    Surface(color = color.copy(alpha = 0.10f), shape = CircleShape) {
+        Text(label, color = color, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
     }
 }
 
@@ -129,7 +141,7 @@ fun ColorDot(color: Color, size: Int = 10) {
 }
 
 @Composable
-fun EmptyState(@StringRes message: Int, icon: ImageVector = Icons.Filled.Inbox, modifier: Modifier = Modifier) {
+fun EmptyState(@StringRes message: Int, icon: ImageVector = Icons.Rounded.Inbox, modifier: Modifier = Modifier) {
     Column(
         modifier.fillMaxWidth().padding(Spacing.xl),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -152,7 +164,7 @@ fun LoadingBox(modifier: Modifier = Modifier) {
 fun ErrorBanner(message: String, modifier: Modifier = Modifier) {
     Surface(color = MaterialTheme.colorScheme.errorContainer, shape = MaterialTheme.shapes.medium, modifier = modifier.fillMaxWidth()) {
         Row(Modifier.padding(Spacing.md), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+            Icon(Icons.Rounded.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error)
             Spacer(Modifier.width(Spacing.sm))
             Text(message, color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.bodyMedium)
         }

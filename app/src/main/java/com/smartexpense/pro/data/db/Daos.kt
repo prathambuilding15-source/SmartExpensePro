@@ -10,7 +10,7 @@ import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
 private const val TX_ROW_SELECT = """
-    SELECT t.*, c.name AS categoryName, c.colorArgb AS categoryColor, sc.name AS subcategoryName,
+    SELECT t.*, c.name AS categoryName, c.colorArgb AS categoryColor, c.iconKey AS categoryIcon, sc.name AS subcategoryName,
         pm.name AS paymentMethodName, pm.kind AS paymentKind, p.name AS partyName, p.kind AS partyKind,
         u.displayName AS creatorName,
         COALESCE((SELECT SUM(pay.amount) FROM payments pay WHERE pay.transactionId = t.id), 0) AS paidAmount,

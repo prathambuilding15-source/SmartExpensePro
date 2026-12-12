@@ -3,7 +3,7 @@ package com.smartexpense.pro.ui.components
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.rounded.DateRange
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DateRangePicker
@@ -134,7 +134,7 @@ fun DateField(
         isError = error != null,
         supportingText = error?.let { { Text(it) } },
         trailingIcon = {
-            IconButton(onClick = { open = true }) { Icon(Icons.Filled.DateRange, contentDescription = stringResource(R.string.cd_pick_date)) }
+            IconButton(onClick = { open = true }) { Icon(Icons.Rounded.DateRange, contentDescription = stringResource(R.string.cd_pick_date)) }
         },
         modifier = modifier.fillMaxWidth(),
     )

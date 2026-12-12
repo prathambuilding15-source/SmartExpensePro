@@ -1,7 +1,15 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package com.smartexpense.pro.ui.screens.dashboard
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -9,30 +17,33 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.Assessment
-import androidx.compose.material.icons.filled.HourglassTop
-import androidx.compose.material.icons.filled.Repeat
-import androidx.compose.material.icons.filled.Savings
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.HourglassTop
+import androidx.compose.material.icons.rounded.ReceiptLong
+import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.Savings
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -40,10 +51,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -59,6 +74,7 @@ import com.smartexpense.pro.ui.components.BarPoint
 import com.smartexpense.pro.ui.components.DonutChart
 import com.smartexpense.pro.ui.components.EmptyState
 import com.smartexpense.pro.ui.components.GroupedBarChart
+import com.smartexpense.pro.ui.components.IconBadge
 import com.smartexpense.pro.ui.components.LabelValue
 import com.smartexpense.pro.ui.components.LoadingBox
 import com.smartexpense.pro.ui.components.PeriodSelector
@@ -66,43 +82,30 @@ import com.smartexpense.pro.ui.components.ProgressRow
 import com.smartexpense.pro.ui.components.SectionCard
 import com.smartexpense.pro.ui.components.Slice
 import com.smartexpense.pro.ui.components.TxListItem
+import com.smartexpense.pro.ui.components.categoryIcon
 import com.smartexpense.pro.ui.components.frequencyLabel
+import com.smartexpense.pro.ui.components.paymentKindIcon
 import com.smartexpense.pro.ui.components.roleLabel
 import com.smartexpense.pro.ui.navigation.Routes
+import com.smartexpense.pro.ui.theme.AmountStyle
 import com.smartexpense.pro.ui.theme.AppTheme
 import com.smartexpense.pro.ui.theme.Spacing
 import java.time.LocalTime
+import java.util.Locale
 
 @Composable
 fun DashboardScreen(navigate: (String) -> Unit, vm: DashboardViewModel = hiltViewModel()) {
     val s by vm.state.collectAsStateWithLifecycle()
-    Scaffold(
-        floatingActionButton = {
-            if (s.canAdd) {
-                ExtendedFloatingActionButton(
-                    onClick = { navigate(Routes.txEdit()) },
-                    icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-                    text = { Text(stringResource(R.string.add_expense)) },
-                )
-            }
-        },
-    ) { pad ->
-        if (s.loading) { LoadingBox(Modifier.padding(pad)); return@Scaffold }
-        LazyColumn(
-            Modifier.fillMaxSize().padding(pad),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(Spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(Spacing.md),
-        ) {
-            item { Header(s, onCustomize = { navigate(Routes.CUSTOMIZE) }) }
-            item { PeriodSelector(s.preset, s.range, vm::selectPeriod) }
-            s.widgets.visible.forEach { w ->
-                item(key = w.name) { Widget(w, s, navigate) }
-            }
-            item { Spacer(Modifier.height(72.dp)) }
-        }
+    if (s.loading) { LoadingBox(); return }
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = Spacing.screen, end = Spacing.screen, top = Spacing.md, bottom = Spacing.xl),
+        verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+    ) {
+        item { Header(s, onCustomize = { navigate(Routes.CUSTOMIZE) }) }
+        s.widgets.visible.forEach { w -> item(key = w.name) { Widget(w, s, navigate, vm) } }
     }
 }
-
 
 @Composable
 private fun Header(s: DashboardState, onCustomize: () -> Unit) {
@@ -114,88 +117,77 @@ private fun Header(s: DashboardState, onCustomize: () -> Unit) {
             else -> R.string.good_evening
         }
     )
+    val name = s.user?.displayName.orEmpty()
     Row(verticalAlignment = Alignment.CenterVertically) {
+        Surface(color = MaterialTheme.colorScheme.secondary, shape = CircleShape, modifier = Modifier.size(44.dp)) {
+            Box(contentAlignment = Alignment.Center) {
+                Text(initials(name), color = MaterialTheme.colorScheme.onSecondary, style = MaterialTheme.typography.titleSmall)
+            }
+        }
+        Spacer(Modifier.width(Spacing.md))
         Column(Modifier.weight(1f)) {
+            Text(greet, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
-                "$greet, ${s.user?.displayName.orEmpty()}",
-                style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                name, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.semantics { heading() },
             )
             Text(
-                listOfNotNull(s.businessName.takeIf { it.isNotBlank() }, s.user?.let { roleLabel(it.role) }, DateRanges.formatDate(System.currentTimeMillis())).joinToString(" · "),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                listOfNotNull(s.businessName.takeIf { it.isNotBlank() }, s.user?.let { roleLabel(it.role) }).joinToString(" · "),
+                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
             )
         }
-        IconButton(onClick = onCustomize) { Icon(Icons.Filled.Tune, contentDescription = stringResource(R.string.customize_dashboard)) }
+        IconButton(onClick = onCustomize) { Icon(Icons.Rounded.Tune, contentDescription = stringResource(R.string.customize_dashboard)) }
     }
 }
 
-@Composable
-private fun Change(pct: Double?, goodWhenUp: Boolean) {
-    if (pct == null) {
-        Text(stringResource(R.string.no_previous_data), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        return
-    }
-    val up = pct >= 0
-    val good = up == goodWhenUp
-    val color = if (good) AppTheme.finance.income else AppTheme.finance.expense
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(if (up) Icons.Filled.ArrowUpward else Icons.Filled.ArrowDownward, contentDescription = null, tint = color, modifier = Modifier.heightIn(max = 14.dp))
-        Text(stringResource(R.string.vs_previous, String.format(java.util.Locale.US, "%.1f", kotlin.math.abs(pct))), style = MaterialTheme.typography.labelSmall, color = color)
-    }
-}
+private fun initials(n: String): String =
+    n.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.take(2).joinToString("") { it.take(1).uppercase() }.ifEmpty { "?" }
+
+private fun pct(p: Double?): String? = p?.let { String.format(Locale.US, "%.1f", kotlin.math.abs(it)) }
 
 @Composable
-private fun Widget(w: DashboardWidget, s: DashboardState, navigate: (String) -> Unit) {
+private fun Widget(w: DashboardWidget, s: DashboardState, navigate: (String) -> Unit, vm: DashboardViewModel) {
     val sum = s.summary ?: return
     when (w) {
-        DashboardWidget.SUMMARY -> {
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary), shape = MaterialTheme.shapes.large) {
-                Column(Modifier.fillMaxWidth().padding(Spacing.lg)) {
-                    val onP = MaterialTheme.colorScheme.onPrimary
-                    Text(stringResource(R.string.net_balance), color = onP.copy(alpha = 0.85f), style = MaterialTheme.typography.labelLarge)
-                    Text(Money.format(sum.net), color = onP, style = MaterialTheme.typography.displaySmall, maxLines = 1)
-                    Spacer(Modifier.height(Spacing.md))
-                    Row {
-                        Column(Modifier.weight(1f)) {
-                            Text(stringResource(R.string.income), color = onP.copy(alpha = 0.85f), style = MaterialTheme.typography.labelMedium)
-                            Text(Money.format(sum.income), color = onP, style = MaterialTheme.typography.titleMedium)
-                            ChangeOnPrimary(s.incomeChange, true)
-                        }
-                        Column(Modifier.weight(1f)) {
-                            Text(stringResource(R.string.expense), color = onP.copy(alpha = 0.85f), style = MaterialTheme.typography.labelMedium)
-                            Text(Money.format(sum.expense), color = onP, style = MaterialTheme.typography.titleMedium)
-                            ChangeOnPrimary(s.expenseChange, false)
-                        }
+        DashboardWidget.SUMMARY -> HeroCard(s, vm)
+        DashboardWidget.QUICK_ACTIONS -> QuickActions(s, navigate)
+        DashboardWidget.PENDING -> if (s.canApprove && s.pendingApprovals > 0) {
+            Card(
+                onClick = { navigate(Routes.APPROVALS) },
+                colors = CardDefaults.cardColors(containerColor = AppTheme.finance.pendingContainer),
+                shape = MaterialTheme.shapes.large,
+            ) {
+                Row(Modifier.padding(Spacing.lg), verticalAlignment = Alignment.CenterVertically) {
+                    IconBadge(Icons.Rounded.HourglassTop, tint = AppTheme.finance.pending, container = Color.White.copy(alpha = 0.7f))
+                    Spacer(Modifier.width(Spacing.md))
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.pending_approvals), style = MaterialTheme.typography.titleSmall)
+                        Text(stringResource(R.string.pending_count, s.pendingApprovals), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Spacer(Modifier.height(Spacing.xs))
-                    Text(stringResource(R.string.transactions_count, sum.count), color = onP.copy(alpha = 0.85f), style = MaterialTheme.typography.labelSmall)
+                    Icon(Icons.Rounded.ChevronRight, contentDescription = null)
                 }
             }
         }
-        DashboardWidget.BALANCES -> SectionCard(stringResource(R.string.balances)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                MiniStat(stringResource(R.string.cash_in_hand), s.cash, Modifier.weight(1f))
-                MiniStat(stringResource(R.string.kind_bank), s.bank, Modifier.weight(1f))
-                MiniStat(stringResource(R.string.kind_upi), s.upi, Modifier.weight(1f))
-            }
-            if (s.balances.size > 3) {
-                Spacer(Modifier.height(Spacing.sm))
-                s.balances.forEach { LabelValue(it.name, Money.format(it.balance)) }
-            }
-        }
-        DashboardWidget.PENDING -> if (s.canApprove || s.pendingApprovals > 0) {
-            Card(
-                onClick = { navigate(Routes.APPROVALS) },
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
-                shape = MaterialTheme.shapes.large,
-            ) {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.pending_approvals)) },
-                    supportingContent = { Text(stringResource(R.string.pending_count, s.pendingApprovals)) },
-                    leadingContent = { Icon(Icons.Filled.HourglassTop, contentDescription = null) },
-                    colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = Color.Transparent),
-                )
+        DashboardWidget.BALANCES -> Column {
+            SectionTitle(stringResource(R.string.balances))
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                s.balances.forEach { b ->
+                    val desc = "${b.name} ${Money.format(b.balance)}"
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        shape = MaterialTheme.shapes.large,
+                        modifier = Modifier.width(156.dp).semantics(mergeDescendants = true) { contentDescription = desc },
+                    ) {
+                        Column(Modifier.padding(Spacing.lg)) {
+                            IconBadge(paymentKindIcon(b.kind), tint = MaterialTheme.colorScheme.primary, container = MaterialTheme.colorScheme.primaryContainer, size = 36)
+                            Spacer(Modifier.height(Spacing.md))
+                            Text(b.name, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(Money.format(b.balance), style = MaterialTheme.typography.titleMedium.merge(AmountStyle), maxLines = 1,
+                                color = if (b.balance < 0) AppTheme.finance.expense else MaterialTheme.colorScheme.onSurface)
+                        }
+                    }
+                }
             }
         }
         DashboardWidget.TREND_CHART -> SectionCard(stringResource(R.string.trend)) {
@@ -206,30 +198,53 @@ private fun Widget(w: DashboardWidget, s: DashboardState, navigate: (String) -> 
                 a11ySummary = stringResource(R.string.trend),
             )
         }
-        DashboardWidget.CATEGORY_CHART -> SectionCard(stringResource(R.string.spending_by_category)) {
-            if (s.categories.isEmpty()) EmptyState(R.string.no_data_period)
-            else {
-                val palette = AppTheme.finance.chart
-                DonutChart(
-                    slices = s.categories.take(7).mapIndexed { i, g ->
-                        Slice(g.label, g.amount, g.colorArgb?.let { Color(it.toInt()) } ?: palette[i % palette.size])
-                    } + listOfNotNull(
-                        s.categories.drop(7).takeIf { it.isNotEmpty() }?.let { rest ->
-                            Slice(stringResource(R.string.others), rest.sumOf { it.amount }, MaterialTheme.colorScheme.outline)
-                        }
-                    ),
-                    centerLabel = stringResource(R.string.expense),
-                    centerValue = Money.compact(sum.expense),
-                )
-            }
-        }
         DashboardWidget.TOP_CATEGORIES -> SectionCard(stringResource(R.string.top_categories)) {
             if (s.top.isEmpty()) EmptyState(R.string.no_data_period)
-            s.top.forEach { g ->
-                ProgressRow(
-                    g.label, Money.format(g.amount) + " · " + String.format(java.util.Locale.US, "%.0f%%", g.share * 100),
-                    g.share.toFloat(), g.colorArgb?.let { Color(it.toInt()) } ?: MaterialTheme.colorScheme.primary,
-                )
+            s.top.forEachIndexed { i, g ->
+                val color = g.colorArgb?.let { Color(it.toInt()) } ?: AppTheme.finance.chart[i % AppTheme.finance.chart.size]
+                val share = String.format(Locale.US, "%.0f%%", g.share * 100)
+                val desc = "${g.label} ${Money.format(g.amount)}, $share"
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = Spacing.sm).semantics(mergeDescendants = true) { contentDescription = desc },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconBadge(categoryIcon(s.categoryIcons[g.key]), tint = color, container = color.copy(alpha = 0.10f))
+                    Spacer(Modifier.width(Spacing.md))
+                    Column(Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(g.label, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                            Text(Money.format(g.amount), style = MaterialTheme.typography.titleSmall.merge(AmountStyle))
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.weight(1f).height(6.dp)) {
+                                Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = CircleShape, modifier = Modifier.fillMaxSize()) {}
+                                Surface(color = color, shape = CircleShape, modifier = Modifier.fillMaxWidth(g.share.toFloat().coerceIn(0.02f, 1f)).height(6.dp)) {}
+                            }
+                            Spacer(Modifier.width(Spacing.sm))
+                            Text(share, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(36.dp), textAlign = TextAlign.End)
+                        }
+                    }
+                }
+            }
+        }
+        DashboardWidget.RECENT_TRANSACTIONS -> SectionCard(
+            stringResource(R.string.recent_transactions),
+            action = { TextButton(onClick = { navigate(Routes.TRANSACTIONS) }) { Text(stringResource(R.string.view_all)) } },
+        ) {
+            if (s.recent.isEmpty()) EmptyState(R.string.no_transactions_yet)
+            s.recent.forEachIndexed { i, r ->
+                if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(start = 56.dp))
+                TxListItem(r, onClick = { navigate(Routes.txDetail(r.tx.id)) })
+            }
+        }
+        DashboardWidget.OUTSTANDING -> SectionCard(
+            stringResource(R.string.outstanding),
+            action = { TextButton(onClick = { navigate(Routes.OUTSTANDING) }) { Text(stringResource(R.string.view_all)) } },
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                StatTile(stringResource(R.string.payables), s.payables, AppTheme.finance.expense, AppTheme.finance.expenseContainer, Modifier.weight(1f))
+                StatTile(stringResource(R.string.receivables), s.receivables + s.splitReceivable, AppTheme.finance.income, AppTheme.finance.incomeContainer, Modifier.weight(1f))
             }
         }
         DashboardWidget.BUDGETS -> SectionCard(
@@ -245,21 +260,14 @@ private fun Widget(w: DashboardWidget, s: DashboardState, navigate: (String) -> 
                 )
             }
         }
-        DashboardWidget.OUTSTANDING -> SectionCard(
-            stringResource(R.string.outstanding),
-            action = { TextButton(onClick = { navigate(Routes.OUTSTANDING) }) { Text(stringResource(R.string.view_all)) } },
-        ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                MiniStat(stringResource(R.string.payables), s.payables, Modifier.weight(1f), TxType.EXPENSE)
-                MiniStat(stringResource(R.string.receivables), s.receivables + s.splitReceivable, Modifier.weight(1f), TxType.INCOME)
-            }
-        }
         DashboardWidget.UPCOMING_RECURRING -> SectionCard(stringResource(R.string.upcoming_recurring)) {
-            if (s.upcoming.isEmpty()) EmptyState(R.string.no_upcoming, icon = Icons.Filled.Repeat)
+            if (s.upcoming.isEmpty()) EmptyState(R.string.no_upcoming, icon = Icons.Rounded.Repeat)
             s.upcoming.forEach { r ->
-                Row(Modifier.fillMaxWidth().padding(vertical = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().padding(vertical = Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
+                    IconBadge(Icons.Rounded.Repeat, tint = MaterialTheme.colorScheme.primary, container = MaterialTheme.colorScheme.primaryContainer, size = 36)
+                    Spacer(Modifier.width(Spacing.md))
                     Column(Modifier.weight(1f)) {
-                        Text(r.title, style = MaterialTheme.typography.bodyMedium)
+                        Text(r.title, style = MaterialTheme.typography.titleSmall)
                         Text(DateRanges.formatDate(r.nextDueDate) + " · " + frequencyLabel(r.frequency), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     AmountText(r.amount, r.type, style = MaterialTheme.typography.titleSmall)
@@ -271,57 +279,127 @@ private fun Widget(w: DashboardWidget, s: DashboardState, navigate: (String) -> 
             LabelValue(stringResource(R.string.largest_expense), sum.largestExpense?.let { it.title + " · " + Money.format(it.amount) } ?: "—")
             LabelValue(stringResource(R.string.gst_input), Money.format(sum.gstInput))
             LabelValue(stringResource(R.string.gst_output), Money.format(sum.gstOutput))
-            LabelValue(stringResource(R.string.net_change), s.netChange?.let { String.format(java.util.Locale.US, "%+.1f%%", it) } ?: "—")
+            LabelValue(stringResource(R.string.net_change), s.netChange?.let { String.format(Locale.US, "%+.1f%%", it) } ?: "—")
         }
-        DashboardWidget.RECENT_TRANSACTIONS -> SectionCard(
-            stringResource(R.string.recent_transactions),
-            action = { TextButton(onClick = { navigate(Routes.TRANSACTIONS) }) { Text(stringResource(R.string.view_all)) } },
-        ) {
-            if (s.recent.isEmpty()) EmptyState(R.string.no_transactions_yet)
-            s.recent.forEachIndexed { i, r ->
-                if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                TxListItem(r, onClick = { navigate(Routes.txDetail(r.tx.id)) })
-            }
-        }
-        DashboardWidget.QUICK_ACTIONS -> SectionCard(stringResource(R.string.quick_actions)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), modifier = Modifier.fillMaxWidth()) {
-                if (s.canAdd) {
-                    OutlinedButton(onClick = { navigate(Routes.txEdit(type = "INCOME")) }, modifier = Modifier.weight(1f)) {
-                        Icon(Icons.Filled.Savings, contentDescription = null); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.add_income), maxLines = 1)
-                    }
-                }
-                if (s.canReports) {
-                    OutlinedButton(onClick = { navigate(Routes.REPORTS) }, modifier = Modifier.weight(1f)) {
-                        Icon(Icons.Filled.Assessment, contentDescription = null); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.tab_reports), maxLines = 1)
-                    }
-                }
+        DashboardWidget.CATEGORY_CHART -> SectionCard(stringResource(R.string.spending_by_category)) {
+            if (s.categories.isEmpty()) EmptyState(R.string.no_data_period)
+            else {
+                val palette = AppTheme.finance.chart
+                DonutChart(
+                    slices = s.categories.take(6).mapIndexed { i, g ->
+                        Slice(g.label, g.amount, g.colorArgb?.let { Color(it.toInt()) } ?: palette[i % palette.size])
+                    } + listOfNotNull(
+                        s.categories.drop(6).takeIf { it.isNotEmpty() }?.let { rest ->
+                            Slice(stringResource(R.string.others), rest.sumOf { it.amount }, MaterialTheme.colorScheme.outline)
+                        }
+                    ),
+                    centerLabel = stringResource(R.string.expense),
+                    centerValue = Money.compact(sum.expense),
+                )
             }
         }
     }
 }
 
 @Composable
-private fun ChangeOnPrimary(pct: Double?, goodWhenUp: Boolean) {
-    val onP = MaterialTheme.colorScheme.onPrimary
-    val text = pct?.let {
-        (if (it >= 0) "▲ " else "▼ ") + stringResource(R.string.vs_previous, String.format(java.util.Locale.US, "%.1f", kotlin.math.abs(it)))
-    } ?: stringResource(R.string.no_previous_data)
-    Text(text, color = onP.copy(alpha = 0.9f), style = MaterialTheme.typography.labelSmall)
+private fun SectionTitle(text: String) {
+    Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = Spacing.sm).semantics { heading() })
+}
+
+/** Navy hero: net balance, period picker, and income/expense tiles with change vs previous period. */
+@Composable
+private fun HeroCard(s: DashboardState, vm: DashboardViewModel) {
+    val sum = s.summary ?: return
+    val onHero = AppTheme.finance.onHero
+    Card(colors = CardDefaults.cardColors(containerColor = AppTheme.finance.heroContainer), shape = MaterialTheme.shapes.extraLarge) {
+        Column(Modifier.fillMaxWidth().padding(Spacing.xl)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.net_balance), color = onHero.copy(alpha = 0.75f), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+                PeriodSelector(s.preset, s.range, vm::selectPeriod, onDark = true)
+            }
+            Spacer(Modifier.height(Spacing.sm))
+            Text(Money.format(sum.net), color = onHero, style = MaterialTheme.typography.displaySmall.merge(AmountStyle), maxLines = 1)
+            val change = pct(s.netChange)
+            Text(
+                if (change == null) stringResource(R.string.no_previous_data)
+                else (if ((s.netChange ?: 0.0) >= 0) "▲ " else "▼ ") + stringResource(R.string.vs_previous, change),
+                color = onHero.copy(alpha = 0.75f), style = MaterialTheme.typography.labelMedium,
+            )
+            Spacer(Modifier.height(Spacing.lg))
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                HeroTile(stringResource(R.string.income), sum.income, Icons.Rounded.ArrowDownward, s.incomeChange, Modifier.weight(1f))
+                HeroTile(stringResource(R.string.expense), sum.expense, Icons.Rounded.ArrowUpward, s.expenseChange, Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(Spacing.md))
+            Text(stringResource(R.string.transactions_count, sum.count), color = onHero.copy(alpha = 0.7f), style = MaterialTheme.typography.labelSmall)
+        }
+    }
 }
 
 @Composable
-private fun MiniStat(label: String, value: Long, modifier: Modifier = Modifier, type: TxType? = null) {
+private fun HeroTile(label: String, amount: Long, icon: ImageVector, change: Double?, modifier: Modifier) {
+    val onHero = AppTheme.finance.onHero
+    val desc = "$label ${Money.format(amount)}"
+    Surface(color = Color.White.copy(alpha = 0.10f), shape = MaterialTheme.shapes.medium, modifier = modifier.semantics(mergeDescendants = true) { contentDescription = desc }) {
+        Column(Modifier.padding(Spacing.md)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Surface(color = Color.White.copy(alpha = 0.16f), shape = CircleShape, modifier = Modifier.size(24.dp)) {
+                    Box(contentAlignment = Alignment.Center) { Icon(icon, contentDescription = null, tint = onHero, modifier = Modifier.size(14.dp)) }
+                }
+                Spacer(Modifier.width(6.dp))
+                Text(label, color = onHero.copy(alpha = 0.8f), style = MaterialTheme.typography.labelMedium)
+            }
+            Spacer(Modifier.height(Spacing.sm))
+            Text(Money.compact(amount), color = onHero, style = MaterialTheme.typography.titleLarge.merge(AmountStyle), maxLines = 1)
+            pct(change)?.let { Text((if ((change ?: 0.0) >= 0) "+" else "−") + it + "%", color = onHero.copy(alpha = 0.7f), style = MaterialTheme.typography.labelSmall) }
+        }
+    }
+}
+
+private data class QuickAction(val label: Int, val icon: ImageVector, val route: String)
+
+@Composable
+private fun QuickActions(s: DashboardState, navigate: (String) -> Unit) {
+    val actions = buildList {
+        if (s.canAdd) {
+            add(QuickAction(R.string.add_expense, Icons.Rounded.Add, Routes.txEdit()))
+            add(QuickAction(R.string.add_income, Icons.Rounded.Savings, Routes.txEdit(type = "INCOME")))
+        }
+        if (s.canReports) add(QuickAction(R.string.tab_reports, Icons.Rounded.BarChart, Routes.REPORTS))
+        if (s.canApprove) add(QuickAction(R.string.pending_approvals, Icons.Rounded.HourglassTop, Routes.APPROVALS))
+        else add(QuickAction(R.string.outstanding, Icons.Rounded.ReceiptLong, Routes.OUTSTANDING))
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        actions.forEach { a ->
+            val label = stringResource(a.label)
+            Column(
+                Modifier.weight(1f).clip(MaterialTheme.shapes.medium).clickable(role = Role.Button) { navigate(a.route) }.padding(vertical = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    shape = MaterialTheme.shapes.large,
+                    modifier = Modifier.size(56.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) { Icon(a.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatTile(label: String, value: Long, color: Color, container: Color, modifier: Modifier) {
     val desc = "$label ${Money.format(value)}"
-    Column(
-        modifier
-            .semantics(mergeDescendants = true) { contentDescription = desc }
-            .padding(vertical = Spacing.xs),
-    ) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(
-            Money.compact(value), style = MaterialTheme.typography.titleMedium,
-            color = when (type) { TxType.INCOME -> AppTheme.finance.income; TxType.EXPENSE -> AppTheme.finance.expense; null -> MaterialTheme.colorScheme.onSurface },
-        )
+    Surface(color = container, shape = MaterialTheme.shapes.medium, modifier = modifier.semantics(mergeDescendants = true) { contentDescription = desc }) {
+        Column(Modifier.padding(Spacing.md)) {
+            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(4.dp))
+            Text(Money.format(value), style = MaterialTheme.typography.titleMedium.merge(AmountStyle), color = color, maxLines = 1)
+        }
     }
 }
 
@@ -347,15 +425,15 @@ fun CustomizeWidgetsScreen(onBack: () -> Unit, vm: DashboardViewModel = hiltView
                     leadingContent = {
                         IconButton(onClick = { vm.toggle(w) }) {
                             Icon(
-                                if (hidden) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                                if (hidden) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
                                 contentDescription = stringResource(if (hidden) R.string.cd_show_widget else R.string.cd_hide_widget, name),
                             )
                         }
                     },
                     trailingContent = {
                         Row {
-                            IconButton(onClick = { vm.move(w, -1) }) { Icon(Icons.Filled.ArrowUpward, contentDescription = stringResource(R.string.cd_move_up, name)) }
-                            IconButton(onClick = { vm.move(w, 1) }) { Icon(Icons.Filled.ArrowDownward, contentDescription = stringResource(R.string.cd_move_down, name)) }
+                            IconButton(onClick = { vm.move(w, -1) }) { Icon(Icons.Rounded.ArrowUpward, contentDescription = stringResource(R.string.cd_move_up, name)) }
+                            IconButton(onClick = { vm.move(w, 1) }) { Icon(Icons.Rounded.ArrowDownward, contentDescription = stringResource(R.string.cd_move_down, name)) }
                         }
                     },
                 )

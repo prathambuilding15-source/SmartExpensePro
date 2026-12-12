@@ -17,9 +17,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
@@ -101,7 +101,7 @@ class MastersViewModel @Inject constructor(private val repo: MasterRepository, m
 private fun MasterScaffold(title: String, onBack: () -> Unit, onAdd: () -> Unit, content: @Composable (PaddingValues) -> Unit) {
     Scaffold(
         topBar = { AppTopBar(title, onBack = onBack) },
-        floatingActionButton = { FloatingActionButton(onClick = onAdd) { Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.add)) } },
+        floatingActionButton = { FloatingActionButton(onClick = onAdd) { Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.add)) } },
         content = content,
     )
 }
@@ -133,9 +133,9 @@ fun CategoriesScreen(onBack: () -> Unit, vm: MastersViewModel = hiltViewModel())
                         trailingContent = {
                             Row {
                                 IconButton(onClick = { editing = CategoryEntity(name = "", parentId = p.id, type = p.type, colorArgb = p.colorArgb) }) {
-                                    Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.add_subcategory_to, p.name))
+                                    Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.add_subcategory_to, p.name))
                                 }
-                                IconButton(onClick = { deleting = p }) { Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.delete)) }
+                                IconButton(onClick = { deleting = p }) { Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.delete)) }
                             }
                         },
                         modifier = Modifier.clickable { editing = p },
@@ -145,7 +145,7 @@ fun CategoriesScreen(onBack: () -> Unit, vm: MastersViewModel = hiltViewModel())
                     item(key = c.id) {
                         ListItem(
                             headlineContent = { Text("› " + c.name) },
-                            trailingContent = { IconButton(onClick = { deleting = c }) { Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.delete)) } },
+                            trailingContent = { IconButton(onClick = { deleting = c }) { Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.delete)) } },
                             modifier = Modifier.padding(start = Spacing.xl).clickable { editing = c },
                         )
                     }
@@ -181,7 +181,7 @@ private fun CategoryDialog(initial: CategoryEntity, onSave: (CategoryEntity) -> 
                                 color = Color(c.toInt()), shape = CircleShape,
                                 modifier = Modifier.size(40.dp).clickable { color = c }.semantics { contentDescription = desc; selected = color == c },
                             ) {
-                                if (color == c) Icon(Icons.Filled.Check, contentDescription = null, tint = Color.White, modifier = Modifier.padding(8.dp))
+                                if (color == c) Icon(Icons.Rounded.Check, contentDescription = null, tint = Color.White, modifier = Modifier.padding(8.dp))
                             }
                         }
                     }
@@ -209,7 +209,7 @@ fun PaymentMethodsScreen(onBack: () -> Unit, vm: MastersViewModel = hiltViewMode
                     supportingContent = {
                         Text(listOf(paymentKindLabel(m.kind), m.details, stringResource(R.string.opening_balance) + " " + Money.format(m.openingBalance)).filter { it.isNotBlank() }.joinToString(" · "))
                     },
-                    trailingContent = { IconButton(onClick = { deleting = m }) { Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.delete)) } },
+                    trailingContent = { IconButton(onClick = { deleting = m }) { Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.delete)) } },
                     modifier = Modifier.clickable { editing = m },
                 )
             }
@@ -273,7 +273,7 @@ fun PartiesScreen(onBack: () -> Unit, vm: MastersViewModel = hiltViewModel()) {
                 ListItem(
                     headlineContent = { Text(p.name) },
                     supportingContent = { Text(listOf(p.phone, p.gstin).filter { it.isNotBlank() }.joinToString(" · ").ifEmpty { partyKindLabel(p.kind) }) },
-                    trailingContent = { IconButton(onClick = { deleting = p }) { Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.delete)) } },
+                    trailingContent = { IconButton(onClick = { deleting = p }) { Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.delete)) } },
                     modifier = Modifier.clickable { editing = p },
                 )
             }
@@ -338,7 +338,7 @@ fun BudgetsScreen(onBack: () -> Unit, vm: MastersViewModel = hiltViewModel()) {
                 ListItem(
                     headlineContent = { Text(b.categoryId?.let { names[it] } ?: stringResource(R.string.overall_budget)) },
                     supportingContent = { Text(stringResource(R.string.per_month, Money.format(b.monthlyLimit))) },
-                    trailingContent = { IconButton(onClick = { vm.deleteBudget(b) }) { Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.delete)) } },
+                    trailingContent = { IconButton(onClick = { vm.deleteBudget(b) }) { Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.delete)) } },
                     modifier = Modifier.clickable { editing = b },
                 )
             }

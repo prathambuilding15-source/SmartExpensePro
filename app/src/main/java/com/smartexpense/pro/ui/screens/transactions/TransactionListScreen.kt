@@ -14,13 +14,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.DeleteForever
-import androidx.compose.material.icons.filled.FilterList
-import androidx.compose.material.icons.filled.Restore
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Sort
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DeleteForever
+import androidx.compose.material.icons.rounded.FilterList
+import androidx.compose.material.icons.rounded.Restore
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
@@ -41,6 +41,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import com.smartexpense.pro.ui.theme.AppTheme
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -174,7 +177,7 @@ fun TransactionListScreen(navigate: (String) -> Unit, vm: TransactionListViewMod
     Scaffold(
         topBar = {
             AppTopBar(stringResource(R.string.tab_transactions), actions = {
-                IconButton(onClick = { showSort = true }) { Icon(Icons.Filled.Sort, contentDescription = stringResource(R.string.sort)) }
+                IconButton(onClick = { showSort = true }) { Icon(Icons.Rounded.Sort, contentDescription = stringResource(R.string.sort)) }
                 DropdownMenu(expanded = showSort, onDismissRequest = { showSort = false }) {
                     SortOrder.entries.forEach { o ->
                         DropdownMenuItem(
@@ -184,50 +187,92 @@ fun TransactionListScreen(navigate: (String) -> Unit, vm: TransactionListViewMod
                     }
                 }
                 IconButton(onClick = { showFilters = !showFilters }) {
-                    Icon(Icons.Filled.FilterList, contentDescription = stringResource(R.string.filters_count, f.activeCount))
+                    Icon(Icons.Rounded.FilterList, contentDescription = stringResource(R.string.filters_count, f.activeCount))
                 }
             })
         },
         floatingActionButton = {
             if (vm.canAdd) FloatingActionButton(onClick = { navigate(Routes.txEdit()) }) {
-                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.add_expense))
+                Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.add_expense))
             }
         },
     ) { pad ->
-        LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(horizontal = Spacing.lg, vertical = Spacing.sm)) {
+        LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(horizontal = Spacing.screen, vertical = Spacing.sm), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             item {
                 OutlinedTextField(
                     value = f.query, onValueChange = { q -> vm.update { it.copy(query = q) } },
-                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                     trailingIcon = {
                         if (f.query.isNotEmpty()) IconButton(onClick = { vm.update { it.copy(query = "") } }) {
-                            Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.clear))
+                            Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.clear))
                         }
                     },
                     placeholder = { Text(stringResource(R.string.search_hint)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(Spacing.sm))
-                PeriodSelector(p.first, p.second, vm::selectPeriod)
-                Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = Spacing.xs), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = Spacing.xs), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    PeriodSelector(p.first, p.second, vm::selectPeriod)
                     FilterChip(selected = f.type == null, onClick = { vm.update { it.copy(type = null) } }, label = { Text(stringResource(R.string.all)) })
                     FilterChip(selected = f.type == TxType.EXPENSE, onClick = { vm.update { it.copy(type = TxType.EXPENSE) } }, label = { Text(stringResource(R.string.expense)) })
                     FilterChip(selected = f.type == TxType.INCOME, onClick = { vm.update { it.copy(type = TxType.INCOME) } }, label = { Text(stringResource(R.string.income)) })
                     FilterChip(selected = f.personalOnly, onClick = { vm.update { it.copy(personalOnly = !it.personalOnly) } }, label = { Text(stringResource(R.string.personal)) })
                 }
                 if (showFilters) FilterPanel(vm, f)
-                Row(Modifier.fillMaxWidth().padding(vertical = Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.results_count, s.rows.size), style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
-                    AmountText(s.totalIncome, TxType.INCOME, style = MaterialTheme.typography.labelLarge, signed = true)
-                    Spacer(Modifier.padding(4.dp))
-                    AmountText(s.totalExpense, TxType.EXPENSE, style = MaterialTheme.typography.labelLarge, signed = true)
+                Row(Modifier.fillMaxWidth().padding(vertical = Spacing.sm), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                    TotalTile(stringResource(R.string.income), s.totalIncome, AppTheme.finance.income, AppTheme.finance.incomeContainer, Modifier.weight(1f))
+                    TotalTile(stringResource(R.string.expense), s.totalExpense, AppTheme.finance.expense, AppTheme.finance.expenseContainer, Modifier.weight(1f))
                 }
+                Text(stringResource(R.string.results_count, s.rows.size), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (!s.loading && s.rows.isEmpty()) item { EmptyState(R.string.no_matching_transactions) }
-            items(s.rows, key = { it.tx.id }) { r ->
-                TxListItem(r, onClick = { navigate(Routes.txDetail(r.tx.id)) })
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+            val byDay = s.rows.groupBy { DateRanges.toLocalDate(it.tx.date) }
+            byDay.forEach { (day, dayRows) ->
+                item(key = "h$day") { DayHeader(day, dayRows) }
+                item(key = "g$day") {
+                    androidx.compose.material3.Card(
+                        colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        shape = MaterialTheme.shapes.large,
+                    ) {
+                        Column(Modifier.padding(horizontal = Spacing.lg)) {
+                            dayRows.forEachIndexed { i, r ->
+                                if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(start = 56.dp))
+                                TxListItem(r, onClick = { navigate(Routes.txDetail(r.tx.id)) }, showDate = false)
+                            }
+                        }
+                    }
+                }
             }
             item { Spacer(Modifier.height(80.dp)) }
+        }
+    }
+}
+
+@Composable
+private fun DayHeader(day: java.time.LocalDate, rows: List<TxRow>) {
+    val today = java.time.LocalDate.now(DateRanges.zone)
+    val label = when (day) {
+        today -> stringResource(R.string.period_today)
+        today.minusDays(1) -> stringResource(R.string.period_yesterday)
+        else -> DateRanges.formatDate(DateRanges.startOfDay(day))
+    }
+    val approved = rows.filter { it.tx.status == ApprovalStatus.APPROVED }
+    val net = approved.sumOf { if (it.tx.type == TxType.INCOME) it.tx.amount else -it.tx.amount }
+    Row(Modifier.fillMaxWidth().padding(top = Spacing.md, start = Spacing.xs, end = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f).semantics { heading() })
+        Text(
+            (if (net >= 0) "+" else "−") + com.smartexpense.pro.core.Money.format(kotlin.math.abs(net)),
+            style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun TotalTile(label: String, value: Long, color: androidx.compose.ui.graphics.Color, container: androidx.compose.ui.graphics.Color, modifier: Modifier) {
+    androidx.compose.material3.Surface(color = container, shape = MaterialTheme.shapes.medium, modifier = modifier) {
+        Column(Modifier.padding(Spacing.md)) {
+            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(com.smartexpense.pro.core.Money.format(value), style = MaterialTheme.typography.titleMedium.merge(com.smartexpense.pro.ui.theme.AmountStyle), color = color, maxLines = 1)
         }
     }
 }
@@ -310,8 +355,8 @@ fun TrashScreen(onBack: () -> Unit, vm: TrashViewModel = hiltViewModel()) {
             items(rows.orEmpty(), key = { it.tx.id }) { r ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     TxListItem(r, onClick = {}, modifier = Modifier.weight(1f))
-                    IconButton(onClick = { vm.restore(r.tx.id) }) { Icon(Icons.Filled.Restore, contentDescription = stringResource(R.string.restore)) }
-                    IconButton(onClick = { confirmPurge = r.tx.id }) { Icon(Icons.Filled.DeleteForever, contentDescription = stringResource(R.string.delete_forever)) }
+                    IconButton(onClick = { vm.restore(r.tx.id) }) { Icon(Icons.Rounded.Restore, contentDescription = stringResource(R.string.restore)) }
+                    IconButton(onClick = { confirmPurge = r.tx.id }) { Icon(Icons.Rounded.DeleteForever, contentDescription = stringResource(R.string.delete_forever)) }
                 }
             }
         }

@@ -13,8 +13,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AttachFile
-import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.rounded.AttachFile
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -109,7 +109,7 @@ fun paymentStateLabel(s: PaymentState): String = stringResource(
 
 /** A transaction row used on the dashboard, history, approvals and trash. One merged a11y node. */
 @Composable
-fun TxListItem(row: TxRow, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun TxListItem(row: TxRow, onClick: () -> Unit, modifier: Modifier = Modifier, showDate: Boolean = true) {
     val t = row.tx
     val color = row.categoryColor?.let { Color(it.toInt()) } ?: MaterialTheme.colorScheme.primary
     val state = paymentState(t.amount, row.paidAmount)
@@ -123,36 +123,37 @@ fun TxListItem(row: TxRow, onClick: () -> Unit, modifier: Modifier = Modifier) {
             .heightIn(min = Spacing.minTouch)
             .clickable(onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = a11y }
-            .padding(vertical = Spacing.sm),
+            .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Surface(color = color.copy(alpha = 0.15f), shape = CircleShape, modifier = Modifier.size(40.dp)) {
-            Box(contentAlignment = Alignment.Center) {
-                Text((row.categoryName ?: t.title).take(1).uppercase(), color = color, style = MaterialTheme.typography.titleMedium)
-            }
-        }
+        IconBadge(categoryIcon(row.categoryIcon), tint = color, container = color.copy(alpha = 0.10f), size = 44)
         Spacer(Modifier.width(Spacing.md))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(t.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                Text(t.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 if (t.isPersonal) {
                     Spacer(Modifier.width(4.dp))
-                    Icon(Icons.Filled.Lock, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.outline)
+                    Icon(Icons.Rounded.Lock, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.outline)
                 }
                 if (row.attachmentCount > 0) {
                     Spacer(Modifier.width(4.dp))
-                    Icon(Icons.Filled.AttachFile, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.outline)
+                    Icon(Icons.Rounded.AttachFile, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.outline)
                 }
             }
             Text(
-                listOfNotNull(row.categoryName, row.partyName, DateRanges.formatDate(t.date)).joinToString(" · "),
+                listOfNotNull(row.categoryName, row.partyName ?: row.paymentMethodName, if (showDate) DateRanges.formatDate(t.date) else null).joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
         Spacer(Modifier.width(Spacing.sm))
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            AmountText(t.amount, t.type, style = MaterialTheme.typography.titleSmall, signed = true)
+            Text(
+                (if (t.type == TxType.INCOME) "+" else "−") + Money.format(t.amount),
+                style = MaterialTheme.typography.titleSmall.merge(com.smartexpense.pro.ui.theme.AmountStyle),
+                color = if (t.type == TxType.INCOME) AppTheme.finance.income else MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+            )
             when {
                 t.status != ApprovalStatus.APPROVED -> StatusChip(t.status)
                 state != PaymentState.PAID -> Text(

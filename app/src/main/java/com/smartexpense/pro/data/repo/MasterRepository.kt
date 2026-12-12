@@ -20,8 +20,8 @@ import javax.inject.Singleton
 class InUseException(val count: Int) : IllegalStateException("Item is used by $count records")
 
 val CATEGORY_COLORS: List<Long> = listOf(
-    0xFF0B5D4B, 0xFF2E7DD7, 0xFFE07A1F, 0xFF8E44AD, 0xFFD64545, 0xFF16A085,
-    0xFFB7950B, 0xFF5D6D7E, 0xFFC2185B, 0xFF00838F, 0xFF6D4C41, 0xFF558B2F,
+    0xFF1D4ED8, 0xFF0E7490, 0xFF7C3AED, 0xFFC2410C, 0xFF047857, 0xFFBE185D,
+    0xFF4338CA, 0xFFB45309, 0xFF475569, 0xFF0369A1, 0xFF9333EA, 0xFF15803D,
 )
 
 /** Categories, subcategories, payment methods, parties and budgets. */
@@ -138,27 +138,28 @@ class MasterRepository @Inject constructor(
         fun s(id: Int) = context.getString(id)
         var colorIdx = 0
         fun color() = CATEGORY_COLORS[colorIdx++ % CATEGORY_COLORS.size]
-        val expenseTree: List<Pair<Int, List<Int>>> = listOf(
-            R.string.seed_rent to emptyList(),
-            R.string.seed_salaries to emptyList(),
-            R.string.seed_utilities to listOf(R.string.seed_electricity, R.string.seed_water, R.string.seed_phone_internet),
-            R.string.seed_purchases to listOf(R.string.seed_raw_material, R.string.seed_stock),
-            R.string.seed_transport to listOf(R.string.seed_fuel, R.string.seed_freight),
-            R.string.seed_office to listOf(R.string.seed_stationery, R.string.seed_repairs),
-            R.string.seed_marketing to emptyList(),
-            R.string.seed_food to emptyList(),
-            R.string.seed_taxes_fees to emptyList(),
-            R.string.seed_misc to emptyList(),
+        data class Seed(val name: Int, val icon: String, val children: List<Int> = emptyList())
+        val expenseTree = listOf(
+            Seed(R.string.seed_rent, "home"),
+            Seed(R.string.seed_salaries, "people"),
+            Seed(R.string.seed_utilities, "bolt", listOf(R.string.seed_electricity, R.string.seed_water, R.string.seed_phone_internet)),
+            Seed(R.string.seed_purchases, "cart", listOf(R.string.seed_raw_material, R.string.seed_stock)),
+            Seed(R.string.seed_transport, "truck", listOf(R.string.seed_fuel, R.string.seed_freight)),
+            Seed(R.string.seed_office, "work", listOf(R.string.seed_stationery, R.string.seed_repairs)),
+            Seed(R.string.seed_marketing, "campaign"),
+            Seed(R.string.seed_food, "restaurant"),
+            Seed(R.string.seed_taxes_fees, "tax"),
+            Seed(R.string.seed_misc, "more"),
         )
-        for ((parent, children) in expenseTree) {
+        for ((parent, icon, children) in expenseTree) {
             val c = color()
-            val pid = categories.upsert(CategoryEntity(name = s(parent), type = TxType.EXPENSE, colorArgb = c))
+            val pid = categories.upsert(CategoryEntity(name = s(parent), type = TxType.EXPENSE, colorArgb = c, iconKey = icon))
             if (children.isNotEmpty()) {
                 categories.insertAll(children.map { CategoryEntity(name = s(it), parentId = pid, type = TxType.EXPENSE, colorArgb = c) })
             }
         }
-        listOf(R.string.seed_sales, R.string.seed_services, R.string.seed_other_income).forEach {
-            categories.upsert(CategoryEntity(name = s(it), type = TxType.INCOME, colorArgb = color()))
+        listOf(R.string.seed_sales to "store", R.string.seed_services to "handshake", R.string.seed_other_income to "savings").forEach { (n, icon) ->
+            categories.upsert(CategoryEntity(name = s(n), type = TxType.INCOME, colorArgb = color(), iconKey = icon))
         }
         methods.insertAll(
             listOf(

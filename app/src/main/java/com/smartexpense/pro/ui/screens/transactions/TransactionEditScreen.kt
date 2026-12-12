@@ -17,10 +17,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AttachFile
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.rounded.AttachFile
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -329,7 +329,7 @@ fun TransactionEditScreen(onBack: () -> Unit, vm: TransactionEditViewModel = hil
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.receipts), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
                 TextButton(onClick = { picker.launch(arrayOf("image/*", "application/pdf")) }) {
-                    Icon(Icons.Filled.AttachFile, contentDescription = null); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.attach))
+                    Icon(Icons.Rounded.AttachFile, contentDescription = null); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.attach))
                 }
             }
             if (f.attachments.isNotEmpty()) {
@@ -340,7 +340,7 @@ fun TransactionEditScreen(onBack: () -> Unit, vm: TransactionEditViewModel = hil
                             label = { Text(stringResource(R.string.receipt_n, i + 1)) },
                             trailingIcon = {
                                 IconButton(onClick = { vm.edit { it.copy(attachments = it.attachments - u) } }) {
-                                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.remove))
+                                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.remove))
                                 }
                             },
                         )
@@ -385,7 +385,7 @@ private fun SplitEditor(f: TxForm, vm: TransactionEditViewModel) {
                     )
                     if (!r.isSelf && f.splits.size > 2) {
                         IconButton(onClick = { vm.edit { it.copy(splits = it.splits.filterIndexed { j, _ -> j != i }) } }) {
-                            Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.remove))
+                            Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.remove))
                         }
                     }
                 }
@@ -413,7 +413,7 @@ fun SwitchRow(label: String, checked: Boolean, icon: Boolean = false, enabled: B
         Modifier.fillMaxWidth().padding(vertical = Spacing.xs).semantics(mergeDescendants = true) { stateDescription = if (checked) on else off },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (icon) { Icon(Icons.Filled.Lock, contentDescription = null, modifier = Modifier.padding(end = Spacing.sm)) }
+        if (icon) { Icon(Icons.Rounded.Lock, contentDescription = null, modifier = Modifier.padding(end = Spacing.sm)) }
         Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         Switch(checked = checked, onCheckedChange = onChange, enabled = enabled)
     }

@@ -15,8 +15,8 @@ private val Context.dataStore by preferencesDataStore(name = "settings")
 
 /** Dashboard widgets that can be shown, hidden and reordered. */
 enum class DashboardWidget {
-    SUMMARY, BALANCES, PENDING, TREND_CHART, CATEGORY_CHART, TOP_CATEGORIES, BUDGETS, OUTSTANDING,
-    UPCOMING_RECURRING, INSIGHTS, RECENT_TRANSACTIONS, QUICK_ACTIONS,
+    SUMMARY, QUICK_ACTIONS, PENDING, BALANCES, TREND_CHART, TOP_CATEGORIES, RECENT_TRANSACTIONS,
+    OUTSTANDING, BUDGETS, UPCOMING_RECURRING, INSIGHTS, CATEGORY_CHART,
 }
 
 data class WidgetConfig(val order: List<DashboardWidget>, val hidden: Set<DashboardWidget>) {
@@ -26,9 +26,14 @@ data class WidgetConfig(val order: List<DashboardWidget>, val hidden: Set<Dashbo
     fun encodeHidden() = hidden.joinToString(",") { it.name }
 
     companion object {
-        val DEFAULT = WidgetConfig(DashboardWidget.entries.toList(), emptySet())
+        /** A calm default: the essentials on, the rest one tap away in Customize. */
+        val DEFAULT = WidgetConfig(
+            DashboardWidget.entries.toList(),
+            setOf(DashboardWidget.BUDGETS, DashboardWidget.UPCOMING_RECURRING, DashboardWidget.INSIGHTS, DashboardWidget.CATEGORY_CHART),
+        )
 
         fun decode(order: String?, hidden: String?): WidgetConfig {
+            if (order == null && hidden == null) return DEFAULT
             val parsedOrder = order.orEmpty().split(',').mapNotNull { n -> DashboardWidget.entries.firstOrNull { it.name == n } }
             // Append widgets added in newer versions that are missing from the stored order
             val fullOrder = parsedOrder.distinct() + DashboardWidget.entries.filter { it !in parsedOrder }

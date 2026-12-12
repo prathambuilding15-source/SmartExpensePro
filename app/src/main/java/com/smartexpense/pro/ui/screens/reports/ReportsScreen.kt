@@ -19,9 +19,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.PictureAsPdf
-import androidx.compose.material.icons.filled.TableChart
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.PictureAsPdf
+import androidx.compose.material.icons.rounded.TableChart
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -243,9 +243,9 @@ fun ReportsScreen(vm: ReportsViewModel = hiltViewModel()) {
             if (vm.canExport) {
                 item {
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                        ExportButton(stringResource(R.string.export_pdf), Icons.Filled.PictureAsPdf, Modifier.weight(1f), s.table != null) { pdf.launch(vm.suggestedFileName(ExportFormat.PDF)) }
-                        ExportButton(stringResource(R.string.export_excel), Icons.Filled.TableChart, Modifier.weight(1f), s.table != null) { xlsx.launch(vm.suggestedFileName(ExportFormat.XLSX)) }
-                        ExportButton(stringResource(R.string.export_csv), Icons.Filled.Description, Modifier.weight(1f), s.table != null) { csv.launch(vm.suggestedFileName(ExportFormat.CSV)) }
+                        ExportButton(stringResource(R.string.export_pdf), Icons.Rounded.PictureAsPdf, Modifier.weight(1f), s.table != null) { pdf.launch(vm.suggestedFileName(ExportFormat.PDF)) }
+                        ExportButton(stringResource(R.string.export_excel), Icons.Rounded.TableChart, Modifier.weight(1f), s.table != null) { xlsx.launch(vm.suggestedFileName(ExportFormat.XLSX)) }
+                        ExportButton(stringResource(R.string.export_csv), Icons.Rounded.Description, Modifier.weight(1f), s.table != null) { csv.launch(vm.suggestedFileName(ExportFormat.CSV)) }
                     }
                 }
             }

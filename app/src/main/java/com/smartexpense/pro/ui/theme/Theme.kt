@@ -9,48 +9,52 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 private val LightScheme = lightColorScheme(
-    primary = Palette.Emerald40, onPrimary = androidx.compose.ui.graphics.Color.White,
-    primaryContainer = Palette.Emerald90, onPrimaryContainer = Palette.Emerald10,
-    secondary = Palette.Saffron40, onSecondary = androidx.compose.ui.graphics.Color.White,
-    secondaryContainer = Palette.Saffron90, onSecondaryContainer = androidx.compose.ui.graphics.Color(0xFF2C1600),
-    tertiary = androidx.compose.ui.graphics.Color(0xFF2E5E8A), onTertiary = androidx.compose.ui.graphics.Color.White,
-    background = Palette.Slate98, onBackground = Palette.Slate10,
-    surface = Palette.Slate98, onSurface = Palette.Slate10,
-    surfaceVariant = Palette.Slate90, onSurfaceVariant = Palette.Slate30,
-    surfaceContainerLowest = androidx.compose.ui.graphics.Color.White,
-    surfaceContainerLow = Palette.Slate95,
-    surfaceContainer = androidx.compose.ui.graphics.Color(0xFFE8EEEB),
-    surfaceContainerHigh = androidx.compose.ui.graphics.Color(0xFFE2E9E5),
-    outline = Palette.Slate50, outlineVariant = Palette.Slate80,
-    error = Palette.Red40, onError = androidx.compose.ui.graphics.Color.White, errorContainer = Palette.Red90,
+    primary = Palette.Blue700, onPrimary = Color.White,
+    primaryContainer = Palette.Blue100, onPrimaryContainer = Palette.Navy900,
+    secondary = Palette.Navy900, onSecondary = Color.White,
+    secondaryContainer = Palette.Slate100, onSecondaryContainer = Palette.Slate900,
+    tertiary = Color(0xFF0E7490), onTertiary = Color.White,
+    background = Palette.Slate50, onBackground = Palette.Slate900,
+    surface = Palette.Slate50, onSurface = Palette.Slate900,
+    surfaceVariant = Palette.Slate100, onSurfaceVariant = Palette.Slate600,
+    surfaceContainerLowest = Color.White,
+    surfaceContainerLow = Color.White,
+    surfaceContainer = Palette.Slate100,
+    surfaceContainerHigh = Palette.Slate100,
+    surfaceContainerHighest = Palette.Slate200,
+    outline = Palette.Slate400, outlineVariant = Palette.Slate200,
+    error = Palette.Red700, onError = Color.White, errorContainer = Palette.Red50, onErrorContainer = Color(0xFF7A271A),
+    inverseSurface = Palette.Slate900, inverseOnSurface = Color.White,
 )
 
 private val DarkScheme = darkColorScheme(
-    primary = Palette.Emerald80, onPrimary = Palette.Emerald20,
-    primaryContainer = Palette.Emerald30, onPrimaryContainer = Palette.Emerald95,
-    secondary = Palette.Saffron80, onSecondary = androidx.compose.ui.graphics.Color(0xFF4A2800),
-    secondaryContainer = androidx.compose.ui.graphics.Color(0xFF693C00), onSecondaryContainer = Palette.Saffron90,
-    tertiary = androidx.compose.ui.graphics.Color(0xFF9DCBFB),
-    background = Palette.Slate10, onBackground = Palette.Slate90,
-    surface = Palette.Slate10, onSurface = Palette.Slate90,
-    surfaceVariant = Palette.Slate30, onSurfaceVariant = Palette.Slate80,
-    surfaceContainerLowest = androidx.compose.ui.graphics.Color(0xFF0A0F0D),
-    surfaceContainerLow = Palette.Slate20,
-    surfaceContainer = androidx.compose.ui.graphics.Color(0xFF1F2925),
-    surfaceContainerHigh = Palette.Slate30,
-    outline = androidx.compose.ui.graphics.Color(0xFF89938F), outlineVariant = Palette.Slate30,
-    error = Palette.Red80, errorContainer = androidx.compose.ui.graphics.Color(0xFF93000A),
+    primary = Palette.Blue300, onPrimary = Palette.Navy950,
+    primaryContainer = Palette.Navy800, onPrimaryContainer = Palette.Blue100,
+    secondary = Palette.Slate300, onSecondary = Palette.Slate900,
+    secondaryContainer = Palette.Slate800, onSecondaryContainer = Palette.Slate200,
+    tertiary = Color(0xFF67E8F9),
+    background = Palette.Slate950, onBackground = Palette.Slate200,
+    surface = Palette.Slate950, onSurface = Palette.Slate200,
+    surfaceVariant = Palette.Slate800, onSurfaceVariant = Palette.Slate300,
+    surfaceContainerLowest = Palette.Slate850,
+    surfaceContainerLow = Palette.Slate850,
+    surfaceContainer = Palette.Slate800,
+    surfaceContainerHigh = Palette.Slate800,
+    surfaceContainerHighest = Palette.Slate700,
+    outline = Palette.Slate500, outlineVariant = Palette.Slate800,
+    error = Palette.Red300, errorContainer = Color(0xFF55160C),
 )
 
 val AppShapes = Shapes(
-    extraSmall = RoundedCornerShape(6.dp),
-    small = RoundedCornerShape(10.dp),
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
     medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(24.dp),
-    extraLarge = RoundedCornerShape(32.dp),
+    large = RoundedCornerShape(20.dp),
+    extraLarge = RoundedCornerShape(28.dp),
 )
 
 /** Spacing tokens on a 4dp grid. */
@@ -63,6 +67,7 @@ object Spacing {
     val xl = 24.dp
     val xxl = 32.dp
     val minTouch = 48.dp
+    val screen = 20.dp
 }
 
 val LocalFinanceColors = staticCompositionLocalOf { LightFinance }

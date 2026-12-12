@@ -66,6 +66,8 @@ data class DashboardState(
     val pendingApprovals: Int = 0,
     val trend: List<Bucket> = emptyList(),
     val categories: List<GroupTotal> = emptyList(),
+    /** GroupTotal.key (category id) -> icon key */
+    val categoryIcons: Map<String, String> = emptyMap(),
     val top: List<GroupTotal> = emptyList(),
     val recent: List<TxRow> = emptyList(),
     val budgets: List<BudgetProgress> = emptyList(),
@@ -172,6 +174,7 @@ class DashboardViewModel @Inject constructor(
             pendingApprovals = e.pending,
             trend = ReportEngine.byPeriod(current, range, DateRanges.autoGranularity(range)),
             categories = byCat,
+            categoryIcons = i.categories.associate { it.id.toString() to it.iconKey },
             top = byCat.take(5),
             recent = i.recent,
             budgets = budgets,

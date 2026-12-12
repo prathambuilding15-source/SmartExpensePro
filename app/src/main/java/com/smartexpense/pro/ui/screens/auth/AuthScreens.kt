@@ -18,8 +18,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Backspace
-import androidx.compose.material.icons.filled.Savings
+import androidx.compose.material.icons.rounded.Backspace
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
@@ -44,6 +44,10 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.selected
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -140,9 +144,9 @@ fun SplashScreen(onSetup: () -> Unit, onLogin: () -> Unit, vm: AuthViewModel = h
 @Composable
 private fun BrandHeader(subtitle: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-        Surface(color = MaterialTheme.colorScheme.primary, shape = CircleShape, modifier = Modifier.size(64.dp)) {
+        Surface(color = MaterialTheme.colorScheme.primary, shape = MaterialTheme.shapes.large, modifier = Modifier.size(64.dp)) {
             Box(contentAlignment = Alignment.Center) {
-                Icon(Icons.Filled.Savings, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(34.dp))
+                Icon(Icons.Rounded.AccountBalanceWallet, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(32.dp))
             }
         }
         Spacer(Modifier.height(Spacing.md))
@@ -195,42 +199,81 @@ fun LoginScreen(onLoggedIn: () -> Unit, vm: AuthViewModel = hiltViewModel()) {
 
     val list = users ?: run { LoadingBox(); return }
     val selected = list.firstOrNull { it.id == selectedId } ?: list.singleOrNull()
+    val navy = com.smartexpense.pro.ui.theme.AppTheme.finance.heroContainer
 
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.xl),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.lg),
-    ) {
-        BrandHeader(stringResource(R.string.login_subtitle))
-        Text(stringResource(R.string.choose_profile), style = MaterialTheme.typography.titleSmall)
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            items(list, key = { it.id }) { u ->
-                FilterChip(
-                    selected = selected?.id == u.id,
-                    onClick = { selectedId = u.id; pin = ""; vm.clearError() },
-                    label = { Text(u.displayName + " · " + roleLabel(u.role)) },
-                )
+    Column(Modifier.fillMaxSize().background(navy)) {
+        Column(
+            Modifier.fillMaxWidth().padding(top = 40.dp, bottom = 28.dp, start = Spacing.xl, end = Spacing.xl),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Surface(color = Color.White.copy(alpha = 0.12f), shape = MaterialTheme.shapes.large, modifier = Modifier.size(60.dp)) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.AccountBalanceWallet, contentDescription = null, tint = Color.White, modifier = Modifier.size(30.dp))
+                }
+            }
+            Spacer(Modifier.height(Spacing.md))
+            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall, color = Color.White)
+            Text(stringResource(R.string.login_subtitle), style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.75f))
+        }
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceContainerLowest,
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.xl),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+            ) {
+                Text(stringResource(R.string.choose_profile), style = MaterialTheme.typography.titleSmall, modifier = Modifier.fillMaxWidth())
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.md), modifier = Modifier.fillMaxWidth()) {
+                    items(list, key = { it.id }) { u ->
+                        ProfileAvatar(u, selected?.id == u.id) { selectedId = u.id; pin = ""; vm.clearError() }
+                    }
+                }
+                if (selected != null) {
+                    PinDots(pin.length)
+                    errorRes?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }) }
+                    lockedUntil?.let { Text(stringResource(R.string.err_locked_until, it), color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }) }
+                    PinPad(
+                        enabled = !busy,
+                        onDigit = { d -> if (pin.length < 6) pin += d },
+                        onBackspace = { pin = pin.dropLast(1) },
+                        onSubmit = {
+                            if (pin.length >= 4) {
+                                val entered = pin
+                                pin = ""
+                                vm.login(selected, entered, onLoggedIn)
+                            }
+                        },
+                    )
+                }
             }
         }
-        if (selected != null) {
-            PinDots(pin.length)
-            errorRes?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }) }
-            lockedUntil?.let { Text(stringResource(R.string.err_locked_until, it), color = MaterialTheme.colorScheme.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }) }
-            PinPad(
-                enabled = !busy,
-                onDigit = { d ->
-                    if (pin.length < 6) pin += d
-                },
-                onBackspace = { pin = pin.dropLast(1) },
-                onSubmit = {
-                    if (pin.length >= 4) {
-                        val entered = pin
-                        pin = ""
-                        vm.login(selected, entered, onLoggedIn)
-                    }
-                },
-            )
+    }
+}
+
+@Composable
+private fun ProfileAvatar(u: UserEntity, selected: Boolean, onClick: () -> Unit) {
+    val initials = u.displayName.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.take(2).joinToString("") { it.take(1).uppercase() }
+    Column(
+        Modifier.width(76.dp).clip(MaterialTheme.shapes.medium).clickable(onClick = onClick).padding(vertical = 4.dp)
+            .semantics { this.selected = selected },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Surface(
+            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+            shape = CircleShape,
+            border = if (selected) androidx.compose.foundation.BorderStroke(3.dp, MaterialTheme.colorScheme.primaryContainer) else null,
+            modifier = Modifier.size(56.dp),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Text(initials, style = MaterialTheme.typography.titleMedium, color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface)
+            }
         }
+        Spacer(Modifier.height(6.dp))
+        Text(u.displayName, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        Text(roleLabel(u.role), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
     }
 }
 
@@ -261,7 +304,7 @@ private fun PinPad(enabled: Boolean, onDigit: (Char) -> Unit, onBackspace: () ->
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(72.dp), contentAlignment = Alignment.Center) {
                 IconButton(onClick = onBackspace, enabled = enabled, modifier = Modifier.size(56.dp)) {
-                    Icon(Icons.Filled.Backspace, contentDescription = stringResource(R.string.cd_backspace))
+                    Icon(Icons.Rounded.Backspace, contentDescription = stringResource(R.string.cd_backspace))
                 }
             }
             PinKey("0", enabled) { onDigit('0') }
@@ -276,7 +319,12 @@ private fun PinPad(enabled: Boolean, onDigit: (Char) -> Unit, onBackspace: () ->
 
 @Composable
 private fun PinKey(label: String, enabled: Boolean, onClick: () -> Unit) {
-    FilledTonalButton(onClick = onClick, enabled = enabled, shape = CircleShape, modifier = Modifier.size(72.dp)) {
+    FilledTonalButton(
+        onClick = onClick, enabled = enabled, shape = CircleShape, modifier = Modifier.size(72.dp),
+        colors = androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
+    ) {
         Text(label, style = MaterialTheme.typography.headlineSmall)
     }
     Spacer(Modifier.width(0.dp))

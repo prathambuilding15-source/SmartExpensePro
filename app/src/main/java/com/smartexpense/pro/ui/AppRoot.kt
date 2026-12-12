@@ -5,11 +5,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Assessment
-import androidx.compose.material.icons.filled.Dashboard
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.MoreHoriz
-import androidx.compose.material.icons.filled.ReceiptLong
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.ReceiptLong
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -65,10 +66,10 @@ import com.smartexpense.pro.ui.screens.transactions.TrashScreen
 private data class Tab(val route: String, val label: Int, val icon: androidx.compose.ui.graphics.vector.ImageVector)
 
 private val tabs = listOf(
-    Tab(Routes.DASHBOARD, R.string.tab_dashboard, Icons.Filled.Dashboard),
-    Tab(Routes.TRANSACTIONS, R.string.tab_transactions, Icons.Filled.ReceiptLong),
-    Tab(Routes.REPORTS, R.string.tab_reports, Icons.Filled.Assessment),
-    Tab(Routes.MORE, R.string.tab_more, Icons.Filled.MoreHoriz),
+    Tab(Routes.DASHBOARD, R.string.tab_dashboard, Icons.Rounded.Home),
+    Tab(Routes.TRANSACTIONS, R.string.tab_transactions, Icons.Rounded.ReceiptLong),
+    Tab(Routes.REPORTS, R.string.tab_reports, Icons.Rounded.BarChart),
+    Tab(Routes.MORE, R.string.tab_more, Icons.Rounded.GridView),
 )
 
 @Composable
@@ -95,8 +96,9 @@ fun AppRoot(appVm: AppViewModel) {
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
-            if (route in Routes.TABS) {
-                NavigationBar {
+            if (route in Routes.TABS) Column {
+                androidx.compose.material3.HorizontalDivider(color = androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant)
+                NavigationBar(containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerLowest, tonalElevation = 0.dp) {
                     tabs.forEach { t ->
                         NavigationBarItem(
                             selected = route == t.route,
@@ -108,7 +110,14 @@ fun AppRoot(appVm: AppViewModel) {
                                 }
                             },
                             icon = { Icon(t.icon, contentDescription = null) },
-                            label = { Text(stringResource(t.label), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            label = { Text(stringResource(t.label), maxLines = 1, overflow = TextOverflow.Ellipsis, style = androidx.compose.material3.MaterialTheme.typography.labelMedium) },
+                            colors = androidx.compose.material3.NavigationBarItemDefaults.colors(
+                                selectedIconColor = androidx.compose.material3.MaterialTheme.colorScheme.primary,
+                                selectedTextColor = androidx.compose.material3.MaterialTheme.colorScheme.primary,
+                                indicatorColor = androidx.compose.material3.MaterialTheme.colorScheme.primaryContainer,
+                                unselectedIconColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+                                unselectedTextColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+                            ),
                         )
                     }
                 }
@@ -127,7 +136,7 @@ fun RequirePermission(appVm: AppViewModel, permission: Permission, content: @Com
     val user by appVm.user.collectAsStateWithLifecycle()
     val u = user
     if (u != null && RolePermissions.has(u.role, permission)) content()
-    else Column(Modifier.fillMaxSize()) { EmptyState(R.string.access_denied, icon = Icons.Filled.Lock) }
+    else Column(Modifier.fillMaxSize()) { EmptyState(R.string.access_denied, icon = Icons.Rounded.Lock) }
 }
 
 @Composable

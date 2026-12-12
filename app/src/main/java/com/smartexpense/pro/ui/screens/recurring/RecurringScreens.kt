@@ -16,9 +16,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material3.Button
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -124,14 +124,14 @@ fun RecurringListScreen(onBack: () -> Unit, navigate: (String) -> Unit, vm: Recu
         topBar = { AppTopBar(stringResource(R.string.recurring), onBack = onBack) },
         floatingActionButton = {
             FloatingActionButton(onClick = { navigate(com.smartexpense.pro.ui.navigation.Routes.recurringEdit()) }) {
-                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.add))
+                Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.add))
             }
         },
     ) { pad ->
         val list = rules ?: run { LoadingBox(Modifier.padding(pad)); return@Scaffold }
         LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(horizontal = Spacing.lg)) {
             item { Text(stringResource(R.string.recurring_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = Spacing.sm)) }
-            if (list.isEmpty()) item { EmptyState(R.string.no_recurring, icon = Icons.Filled.Repeat) }
+            if (list.isEmpty()) item { EmptyState(R.string.no_recurring, icon = Icons.Rounded.Repeat) }
             items(list, key = { it.id }) { r ->
                 ListItem(
                     headlineContent = { Text(r.title) },
@@ -145,7 +145,7 @@ fun RecurringListScreen(onBack: () -> Unit, navigate: (String) -> Unit, vm: Recu
                     trailingContent = {
                         Row {
                             AmountText(r.amount, r.type, style = MaterialTheme.typography.titleSmall)
-                            IconButton(onClick = { deleting = r }) { Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.delete)) }
+                            IconButton(onClick = { deleting = r }) { Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.delete)) }
                         }
                     },
                     modifier = Modifier.clickable { navigate(com.smartexpense.pro.ui.navigation.Routes.recurringEdit(r.id)) },

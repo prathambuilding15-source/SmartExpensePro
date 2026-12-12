@@ -1,6 +1,16 @@
 package com.smartexpense.pro.ui.components
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.style.TextAlign
+import com.smartexpense.pro.ui.theme.AmountStyle
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,55 +47,101 @@ import com.smartexpense.pro.ui.theme.Spacing
 data class BarPoint(val label: String, val a: Long, val b: Long)
 
 /**
- * Grouped bar chart (income vs expense). The whole chart is a single accessibility node whose
+ * Grouped bar chart (income vs expense) with a value axis and tap-to-inspect: tapping a group
+ * shows its exact amounts above the chart. The whole chart is one accessibility node whose
  * description lists every value, so TalkBack users get the same information.
  */
 @Composable
 fun GroupedBarChart(points: List<BarPoint>, aLabel: String, bLabel: String, a11ySummary: String, modifier: Modifier = Modifier) {
-    val aColor = AppTheme.finance.income
-    val bColor = AppTheme.finance.expense
+    val aColor = AppTheme.finance.barIncome
+    val bColor = AppTheme.finance.barExpense
     val grid = MaterialTheme.colorScheme.outlineVariant
-    val max = (points.maxOfOrNull { maxOf(it.a, it.b) } ?: 0L).coerceAtLeast(1L)
+    val selectedTint = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
+    val rawMax = (points.maxOfOrNull { maxOf(it.a, it.b) } ?: 0L).coerceAtLeast(1L)
+    val max = niceCeiling(rawMax)
+    var selected by remember(points) { mutableStateOf(points.indexOfLast { it.a > 0 || it.b > 0 }.coerceAtLeast(0)) }
     val desc = a11ySummary + ". " + points.joinToString("; ") { "${it.label}: $aLabel ${Money.format(it.a)}, $bLabel ${Money.format(it.b)}" }
     Column(modifier.semantics(mergeDescendants = true) { contentDescription = desc }) {
+        // Legend + selected values
+        val sel = points.getOrNull(selected)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            ColorDot(aColor); Spacer(Modifier.width(4.dp)); Text(aLabel, style = MaterialTheme.typography.labelMedium)
+            LegendDot(aColor); Spacer(Modifier.width(6.dp)); Text(aLabel, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.width(Spacing.md))
-            ColorDot(bColor); Spacer(Modifier.width(4.dp)); Text(bLabel, style = MaterialTheme.typography.labelMedium)
-            Spacer(Modifier.weight(1f))
-            Text(Money.compact(max), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            LegendDot(bColor); Spacer(Modifier.width(6.dp)); Text(bLabel, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (sel != null) {
+            Spacer(Modifier.height(Spacing.sm))
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(sel.label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+                Text(Money.compact(sel.a), style = MaterialTheme.typography.titleSmall.merge(AmountStyle), color = AppTheme.finance.income)
+                Spacer(Modifier.width(Spacing.md))
+                Text(Money.compact(sel.b), style = MaterialTheme.typography.titleSmall.merge(AmountStyle), color = AppTheme.finance.expense)
+            }
         }
         Spacer(Modifier.height(Spacing.sm))
-        val scroll = rememberScrollState()
-        val slot = 36.dp
-        Box(Modifier.fillMaxWidth().horizontalScroll(scroll)) {
-            Column {
-                Canvas(Modifier.height(140.dp).width(maxOf(slot * points.size.coerceAtLeast(1), 280.dp))) {
-                    val slotPx = size.width / points.size.coerceAtLeast(1)
-                    val barW = (slotPx * 0.3f).coerceAtMost(14.dp.toPx())
-                    for (i in 0..3) {
-                        val y = size.height * i / 3f
-                        drawLine(grid, Offset(0f, y), Offset(size.width, y), strokeWidth = 1f)
-                    }
-                    points.forEachIndexed { i, p ->
-                        val cx = slotPx * i + slotPx / 2
-                        val ha = size.height * (p.a.toFloat() / max)
-                        val hb = size.height * (p.b.toFloat() / max)
-                        if (p.a > 0) drawRoundRect(aColor, Offset(cx - barW - 1, size.height - ha), Size(barW, ha), CornerRadius(4f, 4f))
-                        if (p.b > 0) drawRoundRect(bColor, Offset(cx + 1, size.height - hb), Size(barW, hb), CornerRadius(4f, 4f))
-                    }
+        val n = points.size.coerceAtLeast(1)
+        val slot = 44.dp
+        Row {
+            // Value axis
+            Column(Modifier.height(160.dp).width(44.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                listOf(max, max * 2 / 3, max / 3, 0L).forEach {
+                    Text(Money.compact(it), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                 }
-                Row(Modifier.width(maxOf(slot * points.size.coerceAtLeast(1), 280.dp))) {
-                    points.forEach {
-                        Text(
-                            it.label, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Clip,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f),
-                        )
+            }
+            Box(Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
+                val width = maxOf(slot * n, 240.dp)
+                Column {
+                    Canvas(
+                        Modifier.height(160.dp).width(width).pointerInput(points) {
+                            detectTapGestures { o -> selected = (o.x / (size.width / n.toFloat())).toInt().coerceIn(0, n - 1) }
+                        }
+                    ) {
+                        val slotPx = size.width / n
+                        val barW = (slotPx * 0.26f).coerceAtMost(12.dp.toPx())
+                        val top = 7.dp.toPx()
+                        val h = size.height - top
+                        for (i in 0..3) {
+                            val y = top + h * i / 3f
+                            drawLine(grid, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
+                        }
+                        points.forEachIndexed { i, p ->
+                            val cx = slotPx * i + slotPx / 2
+                            if (i == selected) drawRoundRect(selectedTint, Offset(slotPx * i + 2, 0f), Size(slotPx - 4, size.height), CornerRadius(8.dp.toPx()))
+                            val ha = h * (p.a.toFloat() / max)
+                            val hb = h * (p.b.toFloat() / max)
+                            val r = CornerRadius(barW / 2, barW / 2)
+                            if (p.a > 0) drawRoundRect(aColor, Offset(cx - barW - 2, size.height - ha), Size(barW, ha), r)
+                            if (p.b > 0) drawRoundRect(bColor, Offset(cx + 2, size.height - hb), Size(barW, hb), r)
+                        }
+                    }
+                    Row(Modifier.width(width).padding(top = 6.dp)) {
+                        points.forEachIndexed { i, it ->
+                            Text(
+                                it.label, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Clip,
+                                color = if (i == selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center, modifier = Modifier.weight(1f),
+                            )
+                        }
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun LegendDot(color: Color) {
+    Box(Modifier.size(width = 12.dp, height = 8.dp).background(color, RoundedCornerShape(4.dp)))
+}
+
+/** Rounds an axis maximum up to 1, 2, 2.5 or 5 × 10^n so labels are clean numbers. */
+fun niceCeiling(v: Long): Long {
+    if (v <= 0) return 1
+    var mag = 1L
+    while (mag * 10 <= v) mag *= 10
+    // candidates 1, 2, 2.5, 5, 10 × mag (2.5 only when it stays a whole number)
+    val candidates = listOf(mag, 2 * mag, if (mag >= 10) 25 * mag / 10 else 3 * mag, 5 * mag, 10 * mag)
+    return candidates.first { it >= v }
 }
 
 data class Slice(val label: String, val value: Long, val color: Color)
@@ -100,14 +156,14 @@ fun DonutChart(slices: List<Slice>, centerLabel: String, centerValue: String, mo
     Row(modifier.semantics(mergeDescendants = true) { contentDescription = desc }, verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(140.dp), contentAlignment = Alignment.Center) {
             Canvas(Modifier.size(140.dp)) {
-                val stroke = 22.dp.toPx()
+                val stroke = 18.dp.toPx()
                 val inset = stroke / 2
                 val arcSize = Size(size.width - stroke, size.height - stroke)
                 drawArc(track, 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
                 var start = -90f
                 slices.forEach { s ->
                     val sweep = 360f * s.value / total
-                    drawArc(s.color, start, (sweep - 1.5f).coerceAtLeast(0.5f), false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Butt))
+                    drawArc(s.color, start, (sweep - 2f).coerceAtLeast(0.5f), false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Butt))
                     start += sweep
                 }
             }
@@ -162,8 +218,10 @@ fun ProgressRow(label: String, value: String, ratio: Float, color: Color, modifi
             progress = { ratio.coerceIn(0f, 1f) },
             color = if (over) MaterialTheme.colorScheme.error else color,
             trackColor = MaterialTheme.colorScheme.surfaceVariant,
-            modifier = Modifier.fillMaxWidth().height(8.dp),
+            modifier = Modifier.fillMaxWidth().height(6.dp),
             strokeCap = StrokeCap.Round,
+            gapSize = 0.dp,
+            drawStopIndicator = {},
         )
     }
 }
