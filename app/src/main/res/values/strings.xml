@@ -15,6 +15,7 @@
     <string name="amount_incl_gst">Amount (incl. GST)</string>
     <string name="amount_paid_now">Amount paid now</string>
     <string name="app_name" translatable="false">SMART EXPENSE PRO</string>
+    <string name="app_protection">App protection</string>
     <string name="appearance">Appearance</string>
     <string name="approval_flow_hint">Employee and Accountant entries need Manager (or Admin) approval, then Owner final approval. Manager and Admin entries need Owner approval. An Owner approval is always final.</string>
     <string name="approval_history">Approval history</string>
@@ -155,6 +156,7 @@
     <string name="gstin">GSTIN</string>
     <string name="has_end_date">Has an end date</string>
     <string name="hide_permissions">Hide role permissions</string>
+    <string name="i_understand">I understand</string>
     <string name="inactive">Inactive</string>
     <string name="incl_pending">Include pending approvals</string>
     <string name="income">Income</string>
@@ -348,6 +350,22 @@
     <string name="scope_business">Business</string>
     <string name="scope_personal">My personal</string>
     <string name="search_hint">Search title, party, amount, note</string>
+    <string name="sec_debugger">No debugging or tampering</string>
+    <string name="sec_encryption">Data encrypted on this phone</string>
+    <string name="sec_fail">Failed</string>
+    <string name="sec_no_internet">No internet access</string>
+    <string name="sec_not_checked">Not set up</string>
+    <string name="sec_overlay">Screen overlay attacks blocked</string>
+    <string name="sec_pass">Safe</string>
+    <string name="sec_root">Phone is not rooted</string>
+    <string name="sec_root_warning_msg">Rooted phones are easier for harmful apps to attack. Your data stays encrypted, but for business data a normal (non-rooted) phone is safer.</string>
+    <string name="sec_root_warning_title">This phone is rooted</string>
+    <string name="sec_screenshots">Screenshots blocked</string>
+    <string name="sec_signature">App is original (signature)</string>
+    <string name="sec_tampered_msg">This copy of SMART EXPENSE PRO has been modified or is being debugged. To protect your data it will not open. Please install the original app.</string>
+    <string name="sec_tampered_title">Security check failed</string>
+    <string name="sec_virus_note">Android does not let any app scan other apps for viruses. Keep Google Play Protect turned on (Play Store › profile › Play Protect) to scan your phone for harmful apps.</string>
+    <string name="sec_warn">Warning</string>
     <string name="security">Security</string>
     <string name="security_summary">Database: SQLCipher AES-256 with a key protected by Android Keystore. Receipts: AES-GCM. PINs: PBKDF2 with lockout after 5 wrong attempts. Screenshots are blocked.</string>
     <string name="seed_bank">Bank account</string>

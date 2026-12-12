@@ -21,11 +21,34 @@ android {
         vectorDrawables { useSupportLibrary = true }
     }
 
+    // Optional private signing key, supplied only through CI secrets (never committed).
+    val ksFile = System.getenv("SEP_KEYSTORE_FILE")
+    if (ksFile != null) {
+        signingConfigs {
+            create("release") {
+                storeFile = file(ksFile)
+                storePassword = System.getenv("SEP_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("SEP_KEY_ALIAS") ?: "smartexpense"
+                keyPassword = System.getenv("SEP_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            // R8 shrinks, optimises and obfuscates the code; release builds are not debuggable
+            // and run several times faster than debug builds.
             isMinifyEnabled = true
             isShrinkResources = true
+            isDebuggable = false
+            signingConfig = if (ksFile != null) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // SHA-256 of the expected signing certificate (empty = check skipped). With a private
+            // key configured, a repackaged/re-signed copy of the app refuses to open any data.
+            buildConfigField("String", "EXPECTED_CERT_SHA256", "\"" + (System.getenv("SEP_CERT_SHA256") ?: "") + "\"")
+        }
+        debug {
+            buildConfigField("String", "EXPECTED_CERT_SHA256", "\"\"")
         }
     }
     compileOptions {

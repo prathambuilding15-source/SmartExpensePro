@@ -1,5 +1,23 @@
 # key | English | Hindi | Gujarati
 T = r"""
+app_protection|App protection|ऐप सुरक्षा|એપ સુરક્ષા
+sec_signature|App is original (signature)|ऐप असली है (हस्ताक्षर)|એપ અસલ છે (સહી)
+sec_debugger|No debugging or tampering|कोई डिबगिंग या छेड़छाड़ नहीं|કોઈ ડિબગિંગ કે છેડછાડ નથી
+sec_root|Phone is not rooted|फ़ोन रूटेड नहीं है|ફોન રૂટેડ નથી
+sec_overlay|Screen overlay attacks blocked|स्क्रीन ओवरले हमले अवरुद्ध|સ્ક્રીન ઓવરલે હુમલા અવરોધિત
+sec_encryption|Data encrypted on this phone|डेटा इस फ़ोन पर एन्क्रिप्टेड|ડેટા આ ફોન પર એન્ક્રિપ્ટેડ
+sec_no_internet|No internet access|इंटरनेट एक्सेस नहीं|ઇન્ટરનેટ એક્સેસ નથી
+sec_screenshots|Screenshots blocked|स्क्रीनशॉट अवरुद्ध|સ્ક્રીનશૉટ અવરોધિત
+sec_pass|Safe|सुरक्षित|સુરક્ષિત
+sec_warn|Warning|चेतावनी|ચેતવણી
+sec_fail|Failed|विफल|નિષ્ફળ
+sec_not_checked|Not set up|सेट नहीं|સેટ નથી
+sec_root_warning_title|This phone is rooted|यह फ़ोन रूटेड है|આ ફોન રૂટેડ છે
+sec_root_warning_msg|Rooted phones are easier for harmful apps to attack. Your data stays encrypted, but for business data a normal (non-rooted) phone is safer.|रूटेड फ़ोन पर हानिकारक ऐप आसानी से हमला कर सकते हैं। आपका डेटा एन्क्रिप्टेड रहता है, पर व्यावसायिक डेटा के लिए सामान्य (बिना रूट) फ़ोन अधिक सुरक्षित है।|રૂટેડ ફોન પર હાનિકારક એપ સરળતાથી હુમલો કરી શકે છે. તમારો ડેટા એન્ક્રિપ્ટેડ રહે છે, પણ વ્યવસાયિક ડેટા માટે સામાન્ય (રૂટ વગરનો) ફોન વધુ સુરક્ષિત છે.
+sec_tampered_title|Security check failed|सुरक्षा जाँच विफल|સુરક્ષા તપાસ નિષ્ફળ
+sec_tampered_msg|This copy of SMART EXPENSE PRO has been modified or is being debugged. To protect your data it will not open. Please install the original app.|SMART EXPENSE PRO की यह कॉपी बदली गई है या डिबग हो रही है। आपके डेटा की सुरक्षा के लिए यह नहीं खुलेगी। कृपया असली ऐप इंस्टॉल करें।|SMART EXPENSE PRO ની આ નકલ બદલાયેલી છે અથવા ડિબગ થઈ રહી છે. તમારા ડેટાની સુરક્ષા માટે તે ખુલશે નહીં. કૃપા કરી અસલ એપ ઇન્સ્ટોલ કરો.
+sec_virus_note|Android does not let any app scan other apps for viruses. Keep Google Play Protect turned on (Play Store › profile › Play Protect) to scan your phone for harmful apps.|Android किसी भी ऐप को दूसरे ऐप में वायरस खोजने नहीं देता। हानिकारक ऐप खोजने के लिए Google Play Protect चालू रखें (Play Store › प्रोफ़ाइल › Play Protect)।|Android કોઈ પણ એપને બીજી એપમાં વાયરસ શોધવા દેતું નથી. હાનિકારક એપ શોધવા માટે Google Play Protect ચાલુ રાખો (Play Store › પ્રોફાઇલ › Play Protect).
+i_understand|I understand|मैं समझता/समझती हूँ|હું સમજું છું
 app_name|SMART EXPENSE PRO|SMART EXPENSE PRO|SMART EXPENSE PRO
 access_denied|You do not have permission to open this screen.|आपको यह स्क्रीन खोलने की अनुमति नहीं है।|તમને આ સ્ક્રીન ખોલવાની પરવાનગી નથી.
 account|Account|खाता|ખાતું

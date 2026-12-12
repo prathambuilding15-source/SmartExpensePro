@@ -22,8 +22,12 @@ object AppModule {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context, keys: KeyManager): AppDatabase {
         System.loadLibrary("sqlcipher")
-        // SQLCipher AES-256 full-database encryption; passphrase is random and wrapped by Android Keystore.
-        val factory = SupportOpenHelperFactory(keys.databasePassphrase())
+        // SQLCipher AES-256 full-database encryption. The key is 32 random bytes wrapped by the
+        // Android Keystore, so it is passed as a RAW key (x'..'): SQLCipher then skips its
+        // 256,000-round PBKDF2 stretching, which only matters for human passwords. This makes
+        // opening the database far faster on every launch, with the same AES-256 strength.
+        val hex = keys.databasePassphrase().joinToString("") { "%02x".format(it) }
+        val factory = SupportOpenHelperFactory("x'$hex'".toByteArray(Charsets.US_ASCII))
         return Room.databaseBuilder(context, AppDatabase::class.java, AppDatabase.NAME)
             .openHelperFactory(factory)
             .addMigrations(*ALL_MIGRATIONS)
@@ -32,4 +36,11 @@ object AppModule {
 
     @Provides
     fun provideAuditDao(db: AppDatabase): AuditDao = db.auditDao()
+}
+
+/** Lets the Application warm up the database on a background thread at launch. */
+@dagger.hilt.EntryPoint
+@InstallIn(SingletonComponent::class)
+interface WarmUpEntryPoint {
+    fun database(): AppDatabase
 }

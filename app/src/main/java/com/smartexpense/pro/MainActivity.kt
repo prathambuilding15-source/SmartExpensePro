@@ -25,6 +25,10 @@ class MainActivity : AppCompatActivity() {
         enableEdgeToEdge()
         // Financial data: hide content from the recents screen and block screenshots/screen recording.
         window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
+        // Overlay (tapjacking) defence: ignore touches while another app draws over this one,
+        // and on Android 12+ hide other apps' floating windows entirely while we are open.
+        window.decorView.filterTouchesWhenObscured = true
+        if (android.os.Build.VERSION.SDK_INT >= 31) window.setHideOverlayWindows(true)
         setContent {
             val theme by appVm.themeMode.collectAsStateWithLifecycle()
             val dark = when (theme) {

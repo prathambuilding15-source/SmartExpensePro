@@ -5,3 +5,8 @@ local.properties
 *.iml
 captures/
 .kotlin/
+
+# Never commit signing keys
+*.keystore
+*.jks
+__pycache__/

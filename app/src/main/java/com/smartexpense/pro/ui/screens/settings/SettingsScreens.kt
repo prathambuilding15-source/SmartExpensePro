@@ -182,8 +182,10 @@ class SettingsViewModel @Inject constructor(
     private val auth: AuthService,
     private val backup: BackupManager,
     private val session: SessionManager,
+    security: com.smartexpense.pro.data.security.SecurityChecker,
     messenger: Messenger,
 ) : BaseViewModel(messenger) {
+    val securityReport = security.run()
     val theme: StateFlow<ThemeMode> = settings.themeMode.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ThemeMode.SYSTEM)
     val autoLock: StateFlow<Int> = settings.autoLockMinutes.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 2)
     val businessName: StateFlow<String> = settings.businessName.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "")
@@ -317,6 +319,11 @@ fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = hiltViewModel()) 
                     }
                     if (busy) Text(stringResource(R.string.working), modifier = Modifier.padding(horizontal = Spacing.lg))
                 }
+                Header(stringResource(R.string.app_protection))
+                ProtectionList(vm.securityReport)
+                Text(stringResource(R.string.sec_virus_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm))
+
                 Header(stringResource(R.string.privacy))
                 Text(stringResource(R.string.offline_promise), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = Spacing.lg))
@@ -388,4 +395,33 @@ private fun ChangePinDialog(onDismiss: () -> Unit, onSave: (String, String, Stri
         confirmButton = { TextButton(enabled = old.length >= 4 && new.length >= 4 && confirm.length >= 4, onClick = { onSave(old, new, confirm) }) { Text(stringResource(R.string.save)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
+}
+
+@Composable
+private fun ProtectionList(report: com.smartexpense.pro.data.security.SecurityReport) {
+    val names = mapOf(
+        com.smartexpense.pro.data.security.SecurityCheck.SIGNATURE to R.string.sec_signature,
+        com.smartexpense.pro.data.security.SecurityCheck.DEBUGGER to R.string.sec_debugger,
+        com.smartexpense.pro.data.security.SecurityCheck.ROOT to R.string.sec_root,
+        com.smartexpense.pro.data.security.SecurityCheck.OVERLAY to R.string.sec_overlay,
+        com.smartexpense.pro.data.security.SecurityCheck.ENCRYPTION to R.string.sec_encryption,
+        com.smartexpense.pro.data.security.SecurityCheck.NO_INTERNET to R.string.sec_no_internet,
+        com.smartexpense.pro.data.security.SecurityCheck.SCREENSHOTS to R.string.sec_screenshots,
+    )
+    val finance = com.smartexpense.pro.ui.theme.AppTheme.finance
+    Column(Modifier.padding(horizontal = Spacing.lg)) {
+        report.results.forEach { (check, status) ->
+            val (label, color) = when (status) {
+                com.smartexpense.pro.data.security.CheckStatus.PASS -> stringResource(R.string.sec_pass) to finance.income
+                com.smartexpense.pro.data.security.CheckStatus.WARN -> stringResource(R.string.sec_warn) to finance.pending
+                com.smartexpense.pro.data.security.CheckStatus.FAIL -> stringResource(R.string.sec_fail) to finance.expense
+                com.smartexpense.pro.data.security.CheckStatus.NOT_CHECKED -> stringResource(R.string.sec_not_checked) to MaterialTheme.colorScheme.onSurfaceVariant
+            }
+            Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Icon(Icons.Rounded.Shield, contentDescription = null, tint = color, modifier = Modifier.padding(end = Spacing.md))
+                Text(stringResource(names.getValue(check)), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Text(label, style = MaterialTheme.typography.labelLarge, color = color)
+            }
+        }
+    }
 }

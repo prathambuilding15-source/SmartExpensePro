@@ -74,6 +74,17 @@ private val tabs = listOf(
 
 @Composable
 fun AppRoot(appVm: AppViewModel) {
+    if (appVm.securityReport.tampered) { TamperedScreen(); return }
+    val rootWarned by appVm.rootWarningShown.collectAsStateWithLifecycle()
+    if (appVm.securityReport.rooted && !rootWarned) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = {},
+            icon = { Icon(Icons.Rounded.Lock, contentDescription = null) },
+            title = { Text(stringResource(R.string.sec_root_warning_title)) },
+            text = { Text(stringResource(R.string.sec_root_warning_msg)) },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = appVm::dismissRootWarning) { Text(stringResource(R.string.i_understand)) } },
+        )
+    }
     val nav = rememberNavController()
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
@@ -127,6 +138,23 @@ fun AppRoot(appVm: AppViewModel) {
         Box(Modifier.fillMaxSize().padding(padding)) {
             AppNavHost(nav, appVm)
         }
+    }
+}
+
+/** Shown instead of the whole app when the integrity or anti-debugging check fails. */
+@Composable
+private fun TamperedScreen() {
+    Column(
+        Modifier.fillMaxSize().padding(32.dp),
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+    ) {
+        Icon(Icons.Rounded.Lock, contentDescription = null, tint = androidx.compose.material3.MaterialTheme.colorScheme.error, modifier = Modifier.padding(bottom = 16.dp))
+        Text(stringResource(R.string.sec_tampered_title), style = androidx.compose.material3.MaterialTheme.typography.titleLarge)
+        Text(
+            stringResource(R.string.sec_tampered_msg), style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 8.dp),
+        )
     }
 }
 

@@ -20,6 +20,7 @@ class AppViewModel @Inject constructor(
     private val auth: AuthService,
     private val settings: SettingsStore,
     private val attachments: AttachmentStore,
+    security: com.smartexpense.pro.data.security.SecurityChecker,
     val messengerRef: Messenger,
 ) : BaseViewModel(messengerRef) {
     val user: StateFlow<UserEntity?> = session.user
@@ -27,6 +28,12 @@ class AppViewModel @Inject constructor(
     val businessName: StateFlow<String> = settings.businessName.stateIn(viewModelScope, SharingStarted.Eagerly, "")
 
     private var backgroundedAt = 0L
+
+    /** Integrity, debugger and root checks, run once per launch (local, instant). */
+    val securityReport: com.smartexpense.pro.data.security.SecurityReport = security.run()
+    private val _rootWarningShown = kotlinx.coroutines.flow.MutableStateFlow(false)
+    val rootWarningShown: StateFlow<Boolean> = _rootWarningShown
+    fun dismissRootWarning() { _rootWarningShown.value = true }
 
     fun onBackground() {
         backgroundedAt = System.currentTimeMillis()
