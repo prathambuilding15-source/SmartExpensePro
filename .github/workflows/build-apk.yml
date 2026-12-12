@@ -77,10 +77,11 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           script: |
-            chmod +x gradlew scripts/release-smoke.sh scripts/print-test-failures.sh
+            chmod +x gradlew scripts/release-smoke.sh scripts/print-test-failures.sh scripts/pull-samples.sh
             ./gradlew :app:kspDebugKotlin --rerun
-            ./gradlew connectedDebugAndroidTest --continue || echo "DEVICE_TESTS_FAILED"
+            ./gradlew connectedDebugAndroidTest --continue -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true || echo "DEVICE_TESTS_FAILED"
             ./scripts/print-test-failures.sh
+            ./scripts/pull-samples.sh
             ./scripts/release-smoke.sh
       - name: Upload test reports
         if: always()
