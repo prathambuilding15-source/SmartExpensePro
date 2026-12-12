@@ -227,7 +227,7 @@ private fun RoleMatrix() {
             Role.entries.forEach { r ->
                 Text(roleLabel(r), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = Spacing.sm))
                 Text(
-                    RolePermissions.of(r).joinToString(", ") { permissionLabel(it) },
+                    RolePermissions.of(r).map { permissionLabel(it) }.joinToString(", "),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
