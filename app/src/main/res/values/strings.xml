@@ -134,6 +134,7 @@
     <string name="err_in_use">This item is in use.</string>
     <string name="err_invalid_backup">This is not a valid SMART EXPENSE PRO backup.</string>
     <string name="err_locked_until">Too many wrong attempts. Locked until %1$s.</string>
+    <string name="err_no_share_app">No app found to share this file</string>
     <string name="err_open_attachment">Could not open this receipt.</string>
     <string name="err_password_mismatch">Passwords do not match</string>
     <string name="err_password_short">Password must be at least 8 characters.</string>
@@ -467,6 +468,9 @@
     <string name="setup_restore_hint">Already using SMART EXPENSE PRO on another phone? Restore your Google Drive backup to get all users and data back, then sign in with your PIN.</string>
     <string name="setup_subtitle">Set up your business. Everything stays on this device.</string>
     <string name="share">Share</string>
+    <string name="share_as_csv">Share as CSV</string>
+    <string name="share_as_excel">Share as Excel</string>
+    <string name="share_as_pdf">Share as PDF</string>
     <string name="share_report">Share</string>
     <string name="show_all_rows">Show all %1$d rows</string>
     <string name="show_less">Show fewer rows</string>

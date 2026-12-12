@@ -57,11 +57,17 @@ class AttachmentStore @Inject constructor(
         return File(shareDir, safe).apply { writeBytes(read(storedName)) }
     }
 
-    fun clearShareCache() {
-        shareDir.listFiles()?.forEach { it.delete() }
+    /**
+     * Removes temporary shared files. Files younger than [keepYoungerThanMs] are kept: the app goes to
+     * the background exactly when the share sheet opens, and WhatsApp/Gmail read the file after that.
+     */
+    fun clearShareCache(keepYoungerThanMs: Long = SHARE_KEEP_MS) {
+        val cutoff = System.currentTimeMillis() - keepYoungerThanMs
+        shareDir.listFiles()?.forEach { if (it.lastModified() < cutoff) it.delete() }
     }
 
     companion object {
         const val MAX_BYTES = 10 * 1024 * 1024
+        const val SHARE_KEEP_MS = 30 * 60_000L
     }
 }

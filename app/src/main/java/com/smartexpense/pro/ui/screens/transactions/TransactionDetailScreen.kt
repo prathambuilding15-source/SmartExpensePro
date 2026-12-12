@@ -408,7 +408,9 @@ private fun AttachmentViewer(a: AttachmentEntity, vm: TransactionDetailViewModel
                 val f = vm.exportForViewing(a)
                 val uri = FileProvider.getUriForFile(context, context.packageName + ".fileprovider", f)
                 val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, a.mimeType).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                context.startActivity(Intent.createChooser(intent, a.originalName))
+                intent.clipData = android.content.ClipData.newUri(context.contentResolver, a.originalName, uri)
+                com.smartexpense.pro.ui.ExternalAppGuard.begin()
+                context.startActivity(Intent.createChooser(intent, a.originalName).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
                 onDismiss()
             }
         } catch (e: Exception) {

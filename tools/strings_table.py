@@ -1,5 +1,9 @@
 # key | English | Hindi | Gujarati
 T = r"""
+share_as_pdf|Share as PDF|PDF के रूप में शेयर करें|PDF તરીકે શેર કરો
+share_as_excel|Share as Excel|Excel के रूप में शेयर करें|Excel તરીકે શેર કરો
+share_as_csv|Share as CSV|CSV के रूप में शेयर करें|CSV તરીકે શેર કરો
+err_no_share_app|No app found to share this file|यह फ़ाइल शेयर करने के लिए कोई ऐप नहीं मिला|આ ફાઇલ શેર કરવા માટે કોઈ એપ મળી નહીં
 drive_app_needed|Google Drive app needed|Google Drive ऐप चाहिए|Google Drive એપ જોઈએ
 drive_app_needed_hint|The free Google Drive app signs in with your Gmail and uploads the backup. Install it, open it once and sign in, then come back and tap Connect Google Drive again.|मुफ़्त Google Drive ऐप आपके Gmail से साइन इन करके बैकअप अपलोड करता है। इसे इंस्टॉल करें, एक बार खोलकर साइन इन करें, फिर वापस आकर Google Drive जोड़ें दोबारा दबाएँ।|મફત Google Drive એપ તમારા Gmail થી સાઇન ઇન કરીને બેકઅપ અપલોડ કરે છે. તેને ઇન્સ્ટોલ કરો, એક વાર ખોલીને સાઇન ઇન કરો, પછી પાછા આવીને Google Drive જોડો ફરી દબાવો.
 drive_install|Install Google Drive|Google Drive इंस्टॉल करें|Google Drive ઇન્સ્ટોલ કરો

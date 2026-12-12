@@ -133,6 +133,7 @@
     <string name="err_in_use">આ આઇટમ ઉપયોગમાં છે.</string>
     <string name="err_invalid_backup">આ માન્ય SMART EXPENSE PRO બેકઅપ નથી.</string>
     <string name="err_locked_until">ઘણા ખોટા પ્રયાસો. %1$s સુધી લૉક.</string>
+    <string name="err_no_share_app">આ ફાઇલ શેર કરવા માટે કોઈ એપ મળી નહીં</string>
     <string name="err_open_attachment">આ રસીદ ખોલી શકાઈ નહીં.</string>
     <string name="err_password_mismatch">પાસવર્ડ મેળ ખાતા નથી</string>
     <string name="err_password_short">પાસવર્ડ ઓછામાં ઓછો 8 અક્ષરનો હોવો જોઈએ.</string>
@@ -466,6 +467,9 @@
     <string name="setup_restore_hint">બીજા ફોન પર SMART EXPENSE PRO વાપરો છો? બધા વપરાશકર્તા અને ડેટા પાછા મેળવવા Google Drive બેકઅપ રિસ્ટોર કરો, પછી તમારા PIN થી સાઇન ઇન કરો.</string>
     <string name="setup_subtitle">તમારો વ્યવસાય સેટ કરો. બધું આ જ ઉપકરણ પર રહે છે.</string>
     <string name="share">ભાગ</string>
+    <string name="share_as_csv">CSV તરીકે શેર કરો</string>
+    <string name="share_as_excel">Excel તરીકે શેર કરો</string>
+    <string name="share_as_pdf">PDF તરીકે શેર કરો</string>
     <string name="share_report">શેર</string>
     <string name="show_all_rows">બધી %1$d પંક્તિઓ બતાવો</string>
     <string name="show_less">ઓછી પંક્તિઓ બતાવો</string>

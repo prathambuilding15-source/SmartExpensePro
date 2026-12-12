@@ -213,24 +213,34 @@ class ReportsViewModel @Inject constructor(
         return "SmartExpense_${s.type.name.lowercase()}_${DateRanges.toLocalDate(s.range.start)}_${DateRanges.toLocalDate(s.range.end)}.${f.ext}"
     }
 
-    private val _shareEvents = kotlinx.coroutines.flow.MutableSharedFlow<Uri>(extraBufferCapacity = 1)
-    val shareEvents: kotlinx.coroutines.flow.SharedFlow<Uri> = _shareEvents
+    data class ShareEvent(val uri: Uri, val mime: String, val name: String)
+    private val _shareEvents = kotlinx.coroutines.flow.MutableSharedFlow<ShareEvent>(extraBufferCapacity = 1)
+    val shareEvents: kotlinx.coroutines.flow.SharedFlow<ShareEvent> = _shareEvents
 
     /** Writes the report as PDF into the app's private share folder and asks the screen to open the share sheet. */
-    fun share(generatedLine: String) = launchSafe {
+    fun share(generatedLine: String, format: ExportFormat = ExportFormat.PDF) = launchSafe {
         session.require(Permission.EXPORT_REPORTS)
         val table = _state.value.table ?: return@launchSafe
         val business = settings.businessName.first()
+        val name = suggestedFileName(format)
         val uri = withContext(Dispatchers.IO) {
             val dir = java.io.File(appContext.cacheDir, "shared").apply { mkdirs() }
-            dir.listFiles()?.forEach { it.delete() }
-            val f = java.io.File(dir, suggestedFileName(ExportFormat.PDF))
-            f.outputStream().use { PdfExporter.write(table, business, generatedLine, it) }
+            val f = java.io.File(dir, name)
+            f.outputStream().use { out ->
+                when (format) {
+                    ExportFormat.PDF -> PdfExporter.write(table, business, generatedLine, out)
+                    ExportFormat.XLSX -> XlsxExporter.write(table, out)
+                    ExportFormat.CSV -> CsvExporter.write(table, out)
+                }
+            }
+            check(f.length() > 0) { "Report file is empty" }
             androidx.core.content.FileProvider.getUriForFile(appContext, appContext.packageName + ".fileprovider", f)
         }
-        audit.log("SHARE", "report", null, "${_state.value.type} PDF")
-        _shareEvents.tryEmit(uri)
+        audit.log("SHARE", "report", null, "${_state.value.type} ${format.name}")
+        _shareEvents.tryEmit(ShareEvent(uri, format.mime, name))
     }
+
+    fun shareFailed() = messenger.error(R.string.err_no_share_app)
 
     fun export(uri: Uri, format: ExportFormat, generatedLine: String) = launchSafe {
         session.require(Permission.EXPORT_REPORTS)
@@ -286,13 +296,12 @@ fun ReportsScreen(vm: ReportsViewModel = hiltViewModel()) {
         vm.bind(ReportTables({ context.getString(it) }, { id, args -> context.getString(id, *args) }))
     }
     LaunchedEffect(Unit) {
-        vm.shareEvents.collect { uri ->
-            val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("application/pdf")
-                .putExtra(android.content.Intent.EXTRA_STREAM, uri).addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            context.startActivity(android.content.Intent.createChooser(send, null))
+        vm.shareEvents.collect { e ->
+            if (!com.smartexpense.pro.ui.ShareFile.send(context, e.uri, e.mime, e.name)) vm.shareFailed()
         }
     }
     val generated = stringResource(R.string.generated_on, DateRanges.formatDateTime(System.currentTimeMillis()))
+    var shareMenu by remember { mutableStateOf(false) }
     val pdf = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(ExportFormat.PDF.mime)) { it?.let { u -> vm.export(u, ExportFormat.PDF, generated) } }
     val xlsx = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(ExportFormat.XLSX.mime)) { it?.let { u -> vm.export(u, ExportFormat.XLSX, generated) } }
     val csv = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(ExportFormat.CSV.mime)) { it?.let { u -> vm.export(u, ExportFormat.CSV, generated) } }
@@ -304,13 +313,28 @@ fun ReportsScreen(vm: ReportsViewModel = hiltViewModel()) {
             if (vm.canExport) {
                 Surface(color = MaterialTheme.colorScheme.surfaceContainerLowest, shadowElevation = 6.dp) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.sm), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                        ExportButton(stringResource(R.string.export_pdf), Icons.Rounded.PictureAsPdf, Modifier.weight(1f), s.table != null) { pdf.launch(vm.suggestedFileName(ExportFormat.PDF)) }
-                        ExportButton(stringResource(R.string.export_excel), Icons.Rounded.TableChart, Modifier.weight(1f), s.table != null) { xlsx.launch(vm.suggestedFileName(ExportFormat.XLSX)) }
-                        ExportButton(stringResource(R.string.export_csv), Icons.Rounded.Description, Modifier.weight(1f), s.table != null) { csv.launch(vm.suggestedFileName(ExportFormat.CSV)) }
+                        ExportButton(stringResource(R.string.export_pdf), Icons.Rounded.PictureAsPdf, Modifier.weight(1f), s.table != null) { com.smartexpense.pro.ui.ExternalAppGuard.begin(); pdf.launch(vm.suggestedFileName(ExportFormat.PDF)) }
+                        ExportButton(stringResource(R.string.export_excel), Icons.Rounded.TableChart, Modifier.weight(1f), s.table != null) { com.smartexpense.pro.ui.ExternalAppGuard.begin(); xlsx.launch(vm.suggestedFileName(ExportFormat.XLSX)) }
+                        ExportButton(stringResource(R.string.export_csv), Icons.Rounded.Description, Modifier.weight(1f), s.table != null) { com.smartexpense.pro.ui.ExternalAppGuard.begin(); csv.launch(vm.suggestedFileName(ExportFormat.CSV)) }
+                        androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
                         androidx.compose.material3.FilledTonalButton(
-                            onClick = { vm.share(generated) }, enabled = s.table != null, modifier = Modifier.weight(1f),
+                            onClick = { shareMenu = true }, enabled = s.table != null, modifier = Modifier.fillMaxWidth(),
                             contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
                         ) { Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.share_report), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                            androidx.compose.material3.DropdownMenu(expanded = shareMenu, onDismissRequest = { shareMenu = false }) {
+                                listOf(
+                                    Triple(ExportFormat.PDF, R.string.share_as_pdf, Icons.Rounded.PictureAsPdf),
+                                    Triple(ExportFormat.XLSX, R.string.share_as_excel, Icons.Rounded.TableChart),
+                                    Triple(ExportFormat.CSV, R.string.share_as_csv, Icons.Rounded.Description),
+                                ).forEach { (fmt, label, icon) ->
+                                    androidx.compose.material3.DropdownMenuItem(
+                                        text = { Text(stringResource(label)) },
+                                        leadingIcon = { Icon(icon, contentDescription = null) },
+                                        onClick = { shareMenu = false; vm.share(generated, fmt) },
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
