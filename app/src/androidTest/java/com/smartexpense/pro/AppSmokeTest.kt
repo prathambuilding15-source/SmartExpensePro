@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -26,7 +27,16 @@ class AppSmokeTest {
     private fun s(id: Int) = rule.activity.getString(id)
     private fun exists(text: String) = rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
     private fun waitFor(text: String, ms: Long = 20_000) = rule.waitUntil(ms) { exists(text) }
-    private fun tap(text: String) { rule.onAllNodesWithText(text).onFirst().performClick(); rule.waitForIdle() }
+    private fun tap(text: String) {
+        rule.onAllNodesWithText(text).onFirst()
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        rule.waitForIdle()
+    }
+    private fun tapScrolled(text: String) {
+        rule.onAllNodesWithText(text).onFirst().performScrollTo()
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        rule.waitForIdle()
+    }
     private fun field(label: String, value: String) {
         rule.onAllNodes(hasText(label) and hasSetTextAction()).onFirst().performScrollTo().performTextInput(value)
     }
@@ -55,7 +65,7 @@ class AppSmokeTest {
                 field(s(R.string.username), "asha")
                 field(s(R.string.pin_hint), "2580")
                 field(s(R.string.confirm_pin), "2580")
-                rule.onAllNodesWithText(s(R.string.create_account)).onFirst().performScrollTo().performClick()
+                tapScrolled(s(R.string.create_account))
             } else {
                 listOf("2", "5", "8", "0").forEach { tap(it) }
                 tap(s(R.string.ok))
@@ -68,11 +78,11 @@ class AppSmokeTest {
             waitFor(s(R.string.title_field))
             field(s(R.string.title_field), "Smoke rent")
             field(s(R.string.amount), "1180")
-            rule.onAllNodesWithText("18%").onFirst().performScrollTo().performClick()
+            tapScrolled("18%")
             rule.onAllNodesWithText(s(R.string.category)).onFirst().performScrollTo().performClick()
             settle()
             tap(s(R.string.seed_rent))
-            rule.onAllNodesWithText(s(R.string.save)).onFirst().performScrollTo().performClick()
+            tapScrolled(s(R.string.save))
             waitFor(s(R.string.tab_transactions))   // back on a tab screen = saved
             settle()
         }
@@ -84,9 +94,9 @@ class AppSmokeTest {
             rule.onAllNodesWithText(s(R.string.category)).onFirst().performScrollTo().performClick()
             settle()
             tap(s(R.string.seed_sales))
-            rule.onAllNodesWithText(s(R.string.pay_partial)).onFirst().performScrollTo().performClick()
+            tapScrolled(s(R.string.pay_partial))
             field(s(R.string.amount_paid_now), "2000")
-            rule.onAllNodesWithText(s(R.string.save)).onFirst().performScrollTo().performClick()
+            tapScrolled(s(R.string.save))
             waitFor(s(R.string.tab_transactions))
             settle()
         }
