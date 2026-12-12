@@ -1,5 +1,17 @@
 # key | English | Hindi | Gujarati
 T = r"""
+drive_app_needed|Google Drive app needed|Google Drive ऐप चाहिए|Google Drive એપ જોઈએ
+drive_app_needed_hint|The free Google Drive app signs in with your Gmail and uploads the backup. Install it, open it once and sign in, then come back and tap Connect Google Drive again.|मुफ़्त Google Drive ऐप आपके Gmail से साइन इन करके बैकअप अपलोड करता है। इसे इंस्टॉल करें, एक बार खोलकर साइन इन करें, फिर वापस आकर Google Drive जोड़ें दोबारा दबाएँ।|મફત Google Drive એપ તમારા Gmail થી સાઇન ઇન કરીને બેકઅપ અપલોડ કરે છે. તેને ઇન્સ્ટોલ કરો, એક વાર ખોલીને સાઇન ઇન કરો, પછી પાછા આવીને Google Drive જોડો ફરી દબાવો.
+drive_install|Install Google Drive|Google Drive इंस्टॉल करें|Google Drive ઇન્સ્ટોલ કરો
+drive_continue_anyway|Continue anyway|फिर भी जारी रखें|તો પણ ચાલુ રાખો
+drive_guide_intro|Google's screen opens next. Do this:|अब Google की स्क्रीन खुलेगी। ऐसा करें:|હવે Google ની સ્ક્રીન ખુલશે. આમ કરો:
+drive_step_1|Tap the menu ☰ at the top left|ऊपर बाईं ओर मेनू ☰ दबाएँ|ઉપર ડાબી બાજુ મેનુ ☰ દબાવો
+drive_step_2|Tap Drive with your Gmail address|अपने Gmail पते वाला Drive दबाएँ|તમારા Gmail સરનામાવાળું Drive દબાવો
+drive_step_3|Tap SAVE at the bottom|नीचे SAVE दबाएँ|નીચે SAVE દબાવો
+drive_open_picker|Open Google Drive|Google Drive खोलें|Google Drive ખોલો
+drive_almost_done|Almost done: set a backup password|लगभग पूरा: बैकअप पासवर्ड सेट करें|લગભગ પૂરું: બેકઅપ પાસવર્ડ સેટ કરો
+drive_finish|Connect and back up|जोड़ें और बैकअप लें|જોડો અને બેકઅપ લો
+drive_first_backup_failed|Could not save to Google Drive. Open the Google Drive app, check you are signed in with Gmail, then tap Connect Google Drive again.|Google Drive में सहेज नहीं सका। Google Drive ऐप खोलें, देखें कि Gmail से साइन इन है, फिर Google Drive जोड़ें दोबारा दबाएँ।|Google Drive માં સાચવી શકાયું નહીં. Google Drive એપ ખોલો, Gmail થી સાઇન ઇન છે તે તપાસો, પછી Google Drive જોડો ફરી દબાવો.
 drive_backup|Google Drive backup|Google Drive बैकअप|Google Drive બેકઅપ
 drive_intro|Save an encrypted copy of all data (every user, entry and receipt) to your Google Drive. Restore it on any phone to get everything back. The app stays offline: the Google Drive app on this phone uploads the file with your Gmail account.|सारे डेटा (हर उपयोगकर्ता, प्रविष्टि और रसीद) की एन्क्रिप्टेड कॉपी अपने Google Drive में सहेजें। किसी भी फ़ोन पर रिस्टोर करके सब कुछ वापस पाएँ। ऐप ऑफ़लाइन ही रहता है: इस फ़ोन का Google Drive ऐप आपके Gmail खाते से फ़ाइल अपलोड करता है।|બધા ડેટા (દરેક વપરાશકર્તા, એન્ટ્રી અને રસીદ) ની એન્ક્રિપ્ટેડ નકલ તમારા Google Drive માં સાચવો. કોઈપણ ફોન પર રિસ્ટોર કરીને બધું પાછું મેળવો. એપ ઑફલાઇન જ રહે છે: આ ફોનની Google Drive એપ તમારા Gmail ખાતાથી ફાઇલ અપલોડ કરે છે.
 drive_connect|Connect Google Drive|Google Drive जोड़ें|Google Drive જોડો

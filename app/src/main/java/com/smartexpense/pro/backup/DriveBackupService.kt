@@ -27,6 +27,8 @@ data class DriveStatus(
     val lastOk: Boolean,
     val running: Boolean = false,
     val permissionLost: Boolean = false,
+    /** A Drive location was picked but the backup password is not set yet. */
+    val pendingName: String? = null,
 )
 
 /**
@@ -57,16 +59,49 @@ class DriveBackupService @Inject constructor(
         lastBackupAt = prefs.getLong(KEY_LAST_AT, 0),
         lastOk = prefs.getBoolean(KEY_LAST_OK, true),
         permissionLost = prefs.getBoolean(KEY_LOST, false),
+        pendingName = if (prefs.getString(KEY_PENDING, null) != null) prefs.getString(KEY_PENDING_NAME, null) ?: "SmartExpensePro_backup.sepbak" else null,
     )
+
+    private fun displayName(uri: Uri): String? = runCatching {
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+    }.getOrNull()
+
+    /**
+     * Step 1: the location the user picked in the Drive picker. Saved straight away (with lasting
+     * access) so nothing is lost if the app is locked or closed before the password is set.
+     */
+    fun setPendingLocation(uri: Uri) {
+        runCatching {
+            context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        }
+        prefs.edit().putString(KEY_PENDING, uri.toString()).putString(KEY_PENDING_NAME, displayName(uri) ?: uri.lastPathSegment).apply()
+        _status.value = readStatus()
+    }
+
+    fun cancelPending() {
+        prefs.getString(KEY_PENDING, null)?.let { u ->
+            if (u != prefs.getString(KEY_URI, null)) runCatching { context.contentResolver.releasePersistableUriPermission(Uri.parse(u), Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }
+        }
+        prefs.edit().remove(KEY_PENDING).remove(KEY_PENDING_NAME).apply()
+        _status.value = readStatus()
+    }
+
+    /** Step 2: password set, finish connecting the picked location and make the first backup. */
+    suspend fun finishConnect(password: CharArray): Result<BackupInfo> {
+        val uri = prefs.getString(KEY_PENDING, null)?.let(Uri::parse)
+            ?: return Result.failure(IllegalStateException("Choose a Google Drive folder first"))
+        val result = connect(uri, password)
+        if (result.isSuccess) prefs.edit().remove(KEY_PENDING).remove(KEY_PENDING_NAME).apply()
+        _status.value = readStatus()
+        return result
+    }
 
     /** Called with the file the user created in the picker (ideally on Google Drive). */
     suspend fun connect(uri: Uri, password: CharArray): Result<BackupInfo> {
         runCatching {
             context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
         }
-        val name = runCatching {
-            context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
-        }.getOrNull()
+        val name = displayName(uri)
         prefs.edit()
             .putString(KEY_URI, uri.toString())
             .putString(KEY_NAME, name ?: uri.lastPathSegment)
@@ -117,6 +152,9 @@ class DriveBackupService @Inject constructor(
         scope.launch { backupNow() }
     }
 
+    /** True when the Google Drive app is installed (it is what uploads the file with the user's Gmail). */
+    fun isDriveAppInstalled(): Boolean = runCatching { context.packageManager.getPackageInfo(DRIVE_PACKAGE, 0); true }.getOrDefault(false)
+
     companion object {
         private const val KEY_URI = "uri"
         private const val KEY_NAME = "name"
@@ -124,6 +162,9 @@ class DriveBackupService @Inject constructor(
         private const val KEY_LAST_AT = "last_at"
         private const val KEY_LAST_OK = "last_ok"
         private const val KEY_LOST = "lost"
+        private const val KEY_PENDING = "pending_uri"
+        private const val KEY_PENDING_NAME = "pending_name"
+        const val DRIVE_PACKAGE = "com.google.android.apps.docs"
         const val MIN_INTERVAL_MS = 10 * 60_000L
     }
 }

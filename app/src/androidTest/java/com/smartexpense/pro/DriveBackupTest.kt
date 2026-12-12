@@ -34,7 +34,11 @@ class DriveBackupTest {
         val file = File(env.ctx.cacheDir, "drive_test.sepbak").apply { delete() }
         val uri = Uri.fromFile(file)
 
-        drive.connect(uri, "secret-pass-1".toCharArray()).getOrThrow()
+        // Step 1: folder picked (kept even if the app locks); Step 2: password -> first backup
+        drive.setPendingLocation(uri)
+        assertTrue(drive.status.value.pendingName != null && !drive.status.value.connected)
+        drive.finishConnect("secret-pass-1".toCharArray()).getOrThrow()
+        assertEquals(null, drive.status.value.pendingName)
         assertTrue("backup file written", file.length() > 100)
         assertTrue(drive.status.value.connected && drive.status.value.lastOk)
         drive.backupNow().getOrThrow() // automatic backups reuse the stored password

@@ -53,6 +53,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Alignment
 import androidx.core.os.LocaleListCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -193,15 +196,23 @@ class SettingsViewModel @Inject constructor(
     val securityReport = security.run()
     val driveStatus: StateFlow<com.smartexpense.pro.backup.DriveStatus> = drive.status
 
-    fun connectDrive(uri: Uri, password: String) {
+    val driveAppInstalled: Boolean get() = drive.isDriveAppInstalled()
+    private val _driveBusy = kotlinx.coroutines.flow.MutableStateFlow(false)
+    val driveBusy: StateFlow<Boolean> = _driveBusy
+
+    /** Second step: the Drive folder is already picked; set the password and make the first backup. */
+    fun finishDrive(password: String) {
         if (password.length < 8) { messenger.error(R.string.err_password_short); return }
-        launchSafe {
+        _driveBusy.value = true
+        launchSafe(onError = { _driveBusy.value = false }) {
             session.require(Permission.BACKUP_RESTORE)
-            drive.connect(uri, password.toCharArray())
+            drive.finishConnect(password.toCharArray())
                 .onSuccess { messenger.info(R.string.msg_drive_connected) }
-                .onFailure { messenger.error(it) }
+                .onFailure { messenger.error(R.string.drive_first_backup_failed) }
+            _driveBusy.value = false
         }
     }
+    fun cancelDriveSetup() = drive.cancelPending()
     fun driveBackupNow() = launchSafe {
         drive.backupNow().onSuccess { messenger.info(R.string.msg_drive_backup_ok) }.onFailure { messenger.error(it) }
     }
@@ -282,12 +293,11 @@ fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = hiltViewModel()) 
     var editBusiness by remember { mutableStateOf(false) }
 
     val drive by vm.driveStatus.collectAsStateWithLifecycle()
-    var drivePasswordDialog by remember { mutableStateOf(false) }
-    var drivePassword by remember { mutableStateOf("") }
-    val driveCreate = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
-        if (uri != null) vm.connectDrive(uri, drivePassword)
-        drivePassword = ""
-    }
+    val driveBusy by vm.driveBusy.collectAsStateWithLifecycle()
+    val openDrivePicker = com.smartexpense.pro.ui.LocalDrivePicker.current
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var driveGuide by remember { mutableStateOf(false) }
+    var driveMissing by remember { mutableStateOf(false) }
     val createDoc = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         if (uri != null) { pendingUri = uri; password = ""; passwordFor = "backup" }
     }
@@ -336,19 +346,19 @@ fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = hiltViewModel()) 
                     Header(stringResource(R.string.drive_backup))
                     DriveCard(
                         status = drive,
-                        onConnect = { drivePasswordDialog = true },
+                        onConnect = { if (vm.driveAppInstalled) driveGuide = true else driveMissing = true },
                         onBackupNow = vm::driveBackupNow,
-                        onRestore = { openDoc.launch(arrayOf("*/*")) },
+                        onRestore = { com.smartexpense.pro.ui.ExternalAppGuard.begin(); openDoc.launch(arrayOf("*/*")) },
                         onDisconnect = vm::disconnectDrive,
                     )
                     Header(stringResource(R.string.backup_restore))
                     Text(stringResource(R.string.backup_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = Spacing.lg))
                     Row(Modifier.padding(Spacing.lg), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                        OutlinedButton(enabled = !busy, onClick = { createDoc.launch("SmartExpensePro_${LocalDate.now()}.sepbak") }, modifier = Modifier.weight(1f)) {
+                        OutlinedButton(enabled = !busy, onClick = { com.smartexpense.pro.ui.ExternalAppGuard.begin(); createDoc.launch("SmartExpensePro_${LocalDate.now()}.sepbak") }, modifier = Modifier.weight(1f)) {
                             Icon(Icons.Rounded.Backup, contentDescription = null); Text(" " + stringResource(R.string.create_backup))
                         }
-                        OutlinedButton(enabled = !busy, onClick = { openDoc.launch(arrayOf("*/*")) }, modifier = Modifier.weight(1f)) {
+                        OutlinedButton(enabled = !busy, onClick = { com.smartexpense.pro.ui.ExternalAppGuard.begin(); openDoc.launch(arrayOf("*/*")) }, modifier = Modifier.weight(1f)) {
                             Text(stringResource(R.string.restore_backup))
                         }
                     }
@@ -366,29 +376,78 @@ fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = hiltViewModel()) 
         }
     }
 
-    if (drivePasswordDialog) {
+    // Google Drive app missing: it is what signs in with Gmail and uploads the backup
+    if (driveMissing) {
+        AlertDialog(
+            onDismissRequest = { driveMissing = false },
+            icon = { Icon(Icons.Rounded.CloudUpload, contentDescription = null) },
+            title = { Text(stringResource(R.string.drive_app_needed)) },
+            text = { Text(stringResource(R.string.drive_app_needed_hint)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    driveMissing = false
+                    val id = com.smartexpense.pro.backup.DriveBackupService.DRIVE_PACKAGE
+                    com.smartexpense.pro.ui.ExternalAppGuard.begin()
+                    runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("market://details?id=$id"))) }
+                        .recoverCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://play.google.com/store/apps/details?id=$id"))) }
+                }) { Text(stringResource(R.string.drive_install)) }
+            },
+            dismissButton = { TextButton(onClick = { driveMissing = false; driveGuide = true }) { Text(stringResource(R.string.drive_continue_anyway)) } },
+        )
+    }
+
+    // Step 1 of 2: short picture-free guide, then Android's Drive picker
+    if (driveGuide) {
+        AlertDialog(
+            onDismissRequest = { driveGuide = false },
+            icon = { Icon(Icons.Rounded.CloudUpload, contentDescription = null) },
+            title = { Text(stringResource(R.string.drive_connect)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                    Text(stringResource(R.string.drive_guide_intro), style = MaterialTheme.typography.bodyMedium)
+                    listOf(R.string.drive_step_1, R.string.drive_step_2, R.string.drive_step_3).forEachIndexed { i, res ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            androidx.compose.foundation.layout.Box(
+                                Modifier.size(28.dp).background(MaterialTheme.colorScheme.primary, androidx.compose.foundation.shape.CircleShape),
+                                contentAlignment = Alignment.Center,
+                            ) { Text("${i + 1}", color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.labelLarge) }
+                            Spacer(Modifier.width(Spacing.md))
+                            Text(stringResource(res), style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                androidx.compose.material3.Button(onClick = { driveGuide = false; openDrivePicker() }) { Text(stringResource(R.string.drive_open_picker)) }
+            },
+            dismissButton = { TextButton(onClick = { driveGuide = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+
+    // Step 2 of 2: folder picked (kept safely even if the app was locked meanwhile); set password
+    drive.pendingName?.let { picked ->
         var pw by remember { mutableStateOf("") }
         var confirm by remember { mutableStateOf("") }
         val mismatch = confirm.isNotEmpty() && pw != confirm
         AlertDialog(
-            onDismissRequest = { drivePasswordDialog = false },
-            title = { Text(stringResource(R.string.drive_set_password)) },
+            onDismissRequest = { },
+            icon = { Icon(Icons.Rounded.CloudUpload, contentDescription = null) },
+            title = { Text(stringResource(R.string.drive_almost_done)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    Text(stringResource(R.string.drive_connected_to, picked), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
                     Text(stringResource(R.string.drive_password_hint), style = MaterialTheme.typography.bodySmall)
                     PasswordField(pw, { pw = it }, stringResource(R.string.backup_password))
                     PasswordField(confirm, { confirm = it }, stringResource(R.string.confirm_password), error = if (mismatch) stringResource(R.string.err_password_mismatch) else null)
-                    Text(stringResource(R.string.drive_how), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                    if (driveBusy) androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth())
                 }
             },
             confirmButton = {
-                TextButton(enabled = pw.length >= 8 && pw == confirm, onClick = {
-                    drivePassword = pw
-                    drivePasswordDialog = false
-                    driveCreate.launch("SmartExpensePro_backup.sepbak")
-                }) { Text(stringResource(R.string.drive_choose_location)) }
+                androidx.compose.material3.Button(enabled = !driveBusy && pw.length >= 8 && pw == confirm, onClick = { vm.finishDrive(pw) }) {
+                    Text(stringResource(R.string.drive_finish))
+                }
             },
-            dismissButton = { TextButton(onClick = { drivePasswordDialog = false }) { Text(stringResource(R.string.cancel)) } },
+            dismissButton = { TextButton(enabled = !driveBusy, onClick = { vm.cancelDriveSetup() }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 

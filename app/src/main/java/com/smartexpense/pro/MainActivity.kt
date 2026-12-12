@@ -19,6 +19,16 @@ import dagger.hilt.android.AndroidEntryPoint
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
     private val appVm: AppViewModel by viewModels()
+    @javax.inject.Inject lateinit var drive: com.smartexpense.pro.backup.DriveBackupService
+
+    // Registered by the Activity (not a screen) so the picked Drive location is never lost, even if
+    // the screen changed or Android recreated the app while the user was in the Drive picker.
+    private val drivePicker = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        if (uri != null) drive.setPendingLocation(uri)
+    }
+    private val openDrivePicker: () -> Unit = {
+        com.smartexpense.pro.ui.ExternalAppGuard.begin(); drivePicker.launch("SmartExpensePro_backup.sepbak")
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -36,7 +46,9 @@ class MainActivity : AppCompatActivity() {
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
             }
-            SmartExpenseTheme(darkTheme = dark) { AppRoot(appVm) }
+            SmartExpenseTheme(darkTheme = dark) {
+                androidx.compose.runtime.CompositionLocalProvider(com.smartexpense.pro.ui.LocalDrivePicker provides openDrivePicker) { AppRoot(appVm) }
+            }
         }
     }
 

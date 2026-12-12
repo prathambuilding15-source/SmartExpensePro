@@ -138,10 +138,30 @@ class BackupManager @Inject constructor(
             a.storedName to runCatching { attachments.read(a.storedName) }.getOrDefault(ByteArray(0))
         }
         val encrypted = CryptoBox.encrypt(BackupCodec.pack(payload, files), password)
-        context.contentResolver.openOutputStream(target, "wt")?.use { it.write(encrypted) }
-            ?: throw IllegalStateException("Cannot open destination file")
+        writeReplacing(target, encrypted)
         audit.log("BACKUP", "database", null, "${payload.transactions.size} transactions, ${atts.size} attachments")
         BackupInfo(payload.transactions.size, atts.size, payload.users.size, payload.createdAt)
+    }
+
+    /**
+     * Replaces the file's content. "wt" (write + truncate) is preferred; some cloud providers, Google
+     * Drive among them on certain versions, accept only "w" (which replaces the whole file for them).
+     */
+    private fun writeReplacing(target: Uri, bytes: ByteArray) {
+        val cr = context.contentResolver
+        var lastError: Exception? = null
+        for (mode in arrayOf("wt", "w")) {
+            try {
+                val out = cr.openOutputStream(target, mode) ?: continue
+                out.use { it.write(bytes); it.flush() }
+                return
+            } catch (e: SecurityException) {
+                throw e
+            } catch (e: Exception) {
+                lastError = e
+            }
+        }
+        throw IllegalStateException("Cannot write the backup file. Check that the Google Drive app is signed in, then try again.", lastError)
     }
 
     /** Reads and decrypts a backup without changing anything (preview before restore). */

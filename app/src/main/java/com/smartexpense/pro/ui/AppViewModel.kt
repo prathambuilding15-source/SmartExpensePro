@@ -52,6 +52,8 @@ class AppViewModel @Inject constructor(
     /** Auto-lock: signs out when the app returns after the configured idle time. */
     fun onForeground() {
         if (backgroundedAt == 0L || session.user.value == null) return
+        // Returning from the Google Drive / file picker that the user opened: stay signed in
+        if (ExternalAppGuard.consume()) { backgroundedAt = 0L; return }
         launchSafe {
             val minutes = settings.autoLockMinutes.first().coerceAtLeast(1)
             if (minutes >= 0 && System.currentTimeMillis() - backgroundedAt >= minutes * 60_000L) auth.logout()

@@ -9,6 +9,13 @@
     <!-- Lets the app hide other apps' floating windows while it is open (anti-tapjacking, Android 12+). -->
     <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS" />
 
+    <!-- Only to check that the Google Drive app (which uploads the backup) is installed, and to open
+         Play Store to install it. Visibility of other apps is not requested. -->
+    <queries>
+        <package android:name="com.google.android.apps.docs" />
+        <package android:name="com.android.vending" />
+    </queries>
+
     <application
         android:name=".SmartExpenseApp"
         android:allowBackup="false"
