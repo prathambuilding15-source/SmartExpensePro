@@ -21,8 +21,8 @@ import java.io.OutputStream
  *  Footer on every page: report title and page number.
  */
 object PdfExporter {
-    private const val W = 595 // A4 at 72 dpi
-    private const val H = 842
+    private const val PORTRAIT_W = 595 // A4 at 72 dpi
+    private const val PORTRAIT_H = 842
     private const val M = 36f
     private val NAVY = Color.rgb(10, 31, 68)
     private val BLUE = Color.rgb(29, 78, 216)
@@ -48,22 +48,27 @@ object PdfExporter {
         var pageNo = 0
         var page: PdfDocument.Page? = null
         var y = 0f
-        val usable = W - 2 * M
+        // Page size can change per section: wide tables are printed on landscape pages.
+        var W = PORTRAIT_W
+        var H = PORTRAIT_H
+        fun usable(): Float = W - 2 * M
 
         fun footer() {
             val p = page ?: return
             val c = p.canvas
             c.drawLine(M, H - 30f, W - M, H - 30f, line)
-            c.drawText(ellipsize(report.title + " · " + businessName, muted, usable - 80), M, H - 18f, muted)
+            c.drawText(ellipsize(report.title + " · " + businessName, muted, usable() - 80), M, H - 18f, muted)
             muted.textAlign = Paint.Align.RIGHT
             c.drawText("${report.headings.page} $pageNo", W - M, H - 18f, muted)
             muted.textAlign = Paint.Align.LEFT
             doc.finishPage(p)
         }
 
-        fun newPage() {
+        fun newPage(landscape: Boolean = W > H) {
             footer()
             pageNo++
+            W = if (landscape) PORTRAIT_H else PORTRAIT_W
+            H = if (landscape) PORTRAIT_W else PORTRAIT_H
             page = doc.startPage(PdfDocument.PageInfo.Builder(W, H, pageNo).create())
             y = M
         }
@@ -71,7 +76,7 @@ object PdfExporter {
         fun ensure(space: Float) { if (y + space > H - 44f) newPage() }
 
         /** Draws wrapped text and advances y. */
-        fun para(text: String, paint: TextPaint, x: Float = M, width: Float = usable, gap: Float = 3f) {
+        fun para(text: String, paint: TextPaint, x: Float = M, width: Float = usable(), gap: Float = 3f) {
             val layout = StaticLayout.Builder.obtain(text, 0, text.length, paint, width.toInt()).setAlignment(Layout.Alignment.ALIGN_NORMAL).build()
             ensure(layout.height.toFloat())
             val c = page!!.canvas
@@ -94,9 +99,9 @@ object PdfExporter {
             val c = page!!.canvas
             fill.color = NAVY
             c.drawRoundRect(RectF(M, y, W - M, y + 76f), 10f, 10f, fill)
-            c.drawText(ellipsize(businessName.ifBlank { "SMART EXPENSE PRO" }, white, usable - 24), M + 14f, y + 22f, white)
-            c.drawText(ellipsize(report.title, bandTitle, usable - 24), M + 14f, y + 46f, bandTitle)
-            c.drawText(ellipsize(report.subtitle, white, usable - 24), M + 14f, y + 64f, white.apply { alpha = 210 })
+            c.drawText(ellipsize(businessName.ifBlank { "SMART EXPENSE PRO" }, white, usable() - 24), M + 14f, y + 22f, white)
+            c.drawText(ellipsize(report.title, bandTitle, usable() - 24), M + 14f, y + 46f, bandTitle)
+            c.drawText(ellipsize(report.subtitle, white, usable() - 24), M + 14f, y + 64f, white.apply { alpha = 210 })
             white.alpha = 255
             y += 88f
         }
@@ -106,7 +111,7 @@ object PdfExporter {
             report.meta.forEach { (k, v) ->
                 ensure(14f)
                 page!!.canvas.drawText(k, M, y + 10f, muted)
-                page!!.canvas.drawText(ellipsize(v, body, usable - 140), M + 140f, y + 10f, body)
+                page!!.canvas.drawText(ellipsize(v, body, usable() - 140), M + 140f, y + 10f, body)
                 y += 14f
             }
             y += 4f
@@ -120,14 +125,14 @@ object PdfExporter {
             report.points.forEachIndexed { i, p ->
                 ensure(14f)
                 page!!.canvas.drawText("${i + 1}.", M + 2f, y + 9.5f, bold)
-                para(p, body, x = M + 18f, width = usable - 18f, gap = 4f)
+                para(p, body, x = M + 18f, width = usable() - 18f, gap = 4f)
             }
         }
 
         // ---- 4. Summary grid ----
         if (report.summary.isNotEmpty()) {
             heading(report.headings.summary)
-            val colW = (usable - 10f) / 2
+            val colW = (usable() - 10f) / 2
             report.summary.chunked(2).forEach { pair ->
                 ensure(40f)
                 pair.forEachIndexed { i, (k, v) ->
@@ -145,16 +150,33 @@ object PdfExporter {
         // ---- 5. Tables ----
         for (t in report.allTables()) {
             if (t.columns.isEmpty()) continue
+            val n = t.columns.size
+            val wide = n > 7
+            // Switch orientation when needed: landscape for wide tables, back to portrait afterwards.
+            if (wide != (W > H)) newPage(landscape = wide)
             heading(t.title)
             if (t !== report && t.subtitle.isNotEmpty()) para(t.subtitle, muted)
             if (t !== report) t.summary.forEach { (k, v) -> para("$k: $v", body, gap = 1f) }
 
-            val n = t.columns.size
-            val numericCols = t.columns.indices.map { i -> t.rows.firstOrNull()?.getOrNull(i)?.isNumeric == true }
-            // Text columns get more room than numeric ones
-            val weights = t.columns.indices.map { i -> if (i == 0) 1.6f else if (numericCols[i]) 1f else 1.25f }
-            val total = weights.sum()
-            val widths = weights.map { usable * it / total }
+            val numericCols = t.columns.indices.map { i -> (t.rows + listOfNotNull(t.totals)).any { r -> r.getOrNull(i)?.isNumeric == true } }
+            // Column widths from content: measure header and cells, then fit to the page.
+            val sample = t.rows.take(200) + listOfNotNull(t.totals)
+            val natural = t.columns.indices.map { i ->
+                val cellMax = sample.maxOfOrNull { r -> r.getOrNull(i)?.let { cellP.measureText(it.display()) } ?: 0f } ?: 0f
+                (maxOf(headP.measureText(t.columns[i]) * 0.85f, cellMax) + 10f).coerceIn(34f, 190f)
+            }
+            val widths: List<Float> = run {
+                val sum = natural.sum()
+                if (sum <= usable()) natural.map { it * usable() / sum }
+                else {
+                    // Keep numbers whole; shrink text columns first, then everything if still too wide.
+                    val numSum = natural.filterIndexed { i, _ -> numericCols[i] }.sum()
+                    val textSum = sum - numSum
+                    val room = usable() - numSum
+                    if (room > textSum * 0.45f) natural.mapIndexed { i, w -> if (numericCols[i]) w else w * room / textSum }
+                    else natural.map { it * usable() / sum }
+                }
+            }
             val xs = widths.runningFold(M) { acc, w -> acc + w }
 
             fun header() {
@@ -164,7 +186,7 @@ object PdfExporter {
                 c.drawRect(M, y, W - M, y + 18f, fill)
                 t.columns.forEachIndexed { i, h ->
                     val txt = ellipsize(h, headP, widths[i] - 6f)
-                    if (numericCols[i] && i > 0) { headP.textAlign = Paint.Align.RIGHT; c.drawText(txt, xs[i] + widths[i] - 3f, y + 12.5f, headP) }
+                    if (numericCols[i]) { headP.textAlign = Paint.Align.RIGHT; c.drawText(txt, xs[i] + widths[i] - 3f, y + 12.5f, headP) }
                     else { headP.textAlign = Paint.Align.LEFT; c.drawText(txt, xs[i] + 3f, y + 12.5f, headP) }
                 }
                 headP.textAlign = Paint.Align.LEFT
