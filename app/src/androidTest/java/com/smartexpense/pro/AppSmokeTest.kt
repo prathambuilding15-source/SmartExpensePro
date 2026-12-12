@@ -9,6 +9,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.performTextInput
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -52,7 +54,11 @@ class AppSmokeTest {
     }
     /** Names the failing step in the error so CI output says exactly what broke. */
     private fun step(name: String, block: () -> Unit) {
-        try { block() } catch (t: Throwable) { throw AssertionError("SMOKE STEP FAILED: $name -> ${t.javaClass.simpleName}: ${t.message}", t) }
+        try { block() } catch (t: Throwable) {
+            if (t is AssertionError && t.message?.startsWith("SMOKE STEP FAILED") == true) throw t
+            val screen = runCatching { rule.onRoot().printToString(maxDepth = 30) }.getOrElse { "(screen unavailable: ${it.message})" }
+            throw AssertionError("SMOKE STEP FAILED: $name -> ${t.javaClass.simpleName}: ${t.message}\n--- SCREEN ---\n$screen", t)
+        }
     }
 
     @Test
