@@ -60,6 +60,17 @@ class ExportSampleTest {
             File(out, "sample_$name.xlsx").outputStream().use { XlsxExporter.write(t, it) }
             File(out, "sample_$name.csv").outputStream().use { CsvExporter.write(t, it) }
             assertTrue(File(out, "sample_$name.pdf").readBytes().copyOfRange(0, 4).contentEquals("%PDF".toByteArray()))
+            // Also copy into Downloads (survives uninstall) so CI can pull the files for review
+            for (ext in listOf("pdf", "xlsx", "csv")) {
+                val values = android.content.ContentValues().apply {
+                    put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, "sample_$name.$ext")
+                    put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS)
+                }
+                runCatching {
+                    val uri = ctx.contentResolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                    if (uri != null) ctx.contentResolver.openOutputStream(uri)?.use { it.write(File(out, "sample_$name.$ext").readBytes()) }
+                }
+            }
             assertTrue(t.points.isNotEmpty() && t.summary.isNotEmpty() && t.sections.isNotEmpty())
         }
     }
