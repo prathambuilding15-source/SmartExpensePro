@@ -21,6 +21,7 @@ class AppViewModel @Inject constructor(
     private val settings: SettingsStore,
     private val attachments: AttachmentStore,
     security: com.smartexpense.pro.data.security.SecurityChecker,
+    @dagger.hilt.android.qualifiers.ApplicationContext private val appContext: android.content.Context,
     val messengerRef: Messenger,
 ) : BaseViewModel(messengerRef) {
     val user: StateFlow<UserEntity?> = session.user
@@ -31,9 +32,14 @@ class AppViewModel @Inject constructor(
 
     /** Integrity, debugger and root checks, run once per launch (local, instant). */
     val securityReport: com.smartexpense.pro.data.security.SecurityReport = security.run()
-    private val _rootWarningShown = kotlinx.coroutines.flow.MutableStateFlow(false)
+    private val securityPrefs = appContext.getSharedPreferences("se_security", android.content.Context.MODE_PRIVATE)
+    // Shown once: after "I understand" it is not repeated on every launch (still listed in Settings › App protection).
+    private val _rootWarningShown = kotlinx.coroutines.flow.MutableStateFlow(securityPrefs.getBoolean("root_ack", false))
     val rootWarningShown: StateFlow<Boolean> = _rootWarningShown
-    fun dismissRootWarning() { _rootWarningShown.value = true }
+    fun dismissRootWarning() {
+        securityPrefs.edit().putBoolean("root_ack", true).apply()
+        _rootWarningShown.value = true
+    }
 
     fun onBackground() {
         backgroundedAt = System.currentTimeMillis()

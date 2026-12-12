@@ -78,7 +78,7 @@ fun AppRoot(appVm: AppViewModel) {
     val rootWarned by appVm.rootWarningShown.collectAsStateWithLifecycle()
     if (appVm.securityReport.rooted && !rootWarned) {
         androidx.compose.material3.AlertDialog(
-            onDismissRequest = {},
+            onDismissRequest = appVm::dismissRootWarning,
             icon = { Icon(Icons.Rounded.Lock, contentDescription = null) },
             title = { Text(stringResource(R.string.sec_root_warning_title)) },
             text = { Text(stringResource(R.string.sec_root_warning_msg)) },
