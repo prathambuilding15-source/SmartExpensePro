@@ -5,6 +5,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
@@ -130,7 +131,20 @@ class AppSmokeTest {
                 R.string.r_category, R.string.r_subcategory, R.string.r_payment_mode, R.string.r_cash_flow, R.string.r_bank,
                 R.string.r_upi, R.string.r_supplier, R.string.r_customer, R.string.r_employee, R.string.r_gst,
                 R.string.r_profit_loss, R.string.r_comparison, R.string.r_builder,
-            ).forEach { id -> step("report ${s(id)}") { scrollTo(s(id)); tap(s(id)); settle() } }
+            ).forEach { id ->
+                step("report ${s(id)}") {
+                    // Open the report picker sheet, scroll to the report and choose it
+                    tap(s(R.string.change))
+                    waitFor(s(R.string.choose_report))
+                    rule.onAllNodes(androidx.compose.ui.test.hasScrollAction()).onLast()
+                        .performScrollToNode(androidx.compose.ui.test.hasText(s(id)))
+                    rule.onAllNodesWithText(s(id)).onLast()
+                        .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+                    settle()
+                    rule.waitUntil(20_000) { !exists(s(R.string.choose_report)) }
+                    rule.waitUntil(20_000) { exists(s(R.string.key_points)) || exists(s(R.string.no_data_period)) }
+                }
+            }
         }
         step("more menu screens") {
             tap(s(R.string.tab_more)); settle()
