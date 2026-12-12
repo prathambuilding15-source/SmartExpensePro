@@ -138,7 +138,7 @@ class AppSmokeTest {
                     waitFor(s(R.string.choose_report))
                     rule.onAllNodes(androidx.compose.ui.test.hasScrollAction()).onLast()
                         .performScrollToNode(androidx.compose.ui.test.hasText(s(id)))
-                    rule.onAllNodesWithText(s(id)).onLast()
+                    rule.onAllNodes(androidx.compose.ui.test.hasText(s(id)) and androidx.compose.ui.test.hasClickAction()).onLast()
                         .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
                     settle()
                     rule.waitUntil(20_000) { !exists(s(R.string.choose_report)) }
