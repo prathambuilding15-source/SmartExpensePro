@@ -142,7 +142,7 @@ class AppSmokeTest {
                         .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
                     settle()
                     rule.waitUntil(20_000) { !exists(s(R.string.choose_report)) }
-                    rule.waitUntil(20_000) { exists(s(R.string.key_points)) || exists(s(R.string.no_data_period)) }
+                    rule.waitUntil(20_000) { exists(s(R.string.net_balance)) || exists(s(R.string.no_data_period)) }
                 }
             }
         }
