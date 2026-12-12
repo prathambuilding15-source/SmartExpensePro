@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -30,81 +31,103 @@ class AppSmokeTest {
         rule.onAllNodes(hasText(label) and hasSetTextAction()).onFirst().performScrollTo().performTextInput(value)
     }
     private fun settle() { rule.waitForIdle(); Thread.sleep(400); rule.waitForIdle() }
+    /** Scrolls the screen's list until [text] is composed (lazy lists only create visible rows). */
+    private fun scrollTo(text: String) {
+        val lists = rule.onAllNodes(androidx.compose.ui.test.hasScrollAction()).fetchSemanticsNodes()
+        if (lists.isNotEmpty() && !exists(text)) {
+            rule.onAllNodes(androidx.compose.ui.test.hasScrollAction()).onFirst()
+                .performScrollToNode(androidx.compose.ui.test.hasText(text))
+            rule.waitForIdle()
+        }
+    }
+    /** Names the failing step in the error so CI output says exactly what broke. */
+    private fun step(name: String, block: () -> Unit) {
+        try { block() } catch (t: Throwable) { throw AssertionError("SMOKE STEP FAILED: $name -> ${t.javaClass.simpleName}: ${t.message}", t) }
+    }
 
     @Test
     fun setupAddExpenseAndVisitEveryScreen() {
-        rule.waitUntil(30_000) { exists(s(R.string.create_account)) || exists(s(R.string.choose_profile)) }
-        if (exists(s(R.string.create_account))) {
-            field(s(R.string.business_name), "Smoke Test Traders")
-            field(s(R.string.owner_name), "Asha Patel")
-            field(s(R.string.username), "asha")
-            field(s(R.string.pin_hint), "2580")
-            field(s(R.string.confirm_pin), "2580")
-            rule.onAllNodesWithText(s(R.string.create_account)).onFirst().performScrollTo().performClick()
-        } else {
-            listOf("2", "5", "8", "0").forEach { tap(it) }
-            tap(s(R.string.ok))
+        step("first screen") { rule.waitUntil(30_000) { exists(s(R.string.create_account)) || exists(s(R.string.choose_profile)) } }
+        step("setup or login") {
+            if (exists(s(R.string.create_account))) {
+                field(s(R.string.business_name), "Smoke Test Traders")
+                field(s(R.string.owner_name), "Asha Patel")
+                field(s(R.string.username), "asha")
+                field(s(R.string.pin_hint), "2580")
+                field(s(R.string.confirm_pin), "2580")
+                rule.onAllNodesWithText(s(R.string.create_account)).onFirst().performScrollTo().performClick()
+            } else {
+                listOf("2", "5", "8", "0").forEach { tap(it) }
+                tap(s(R.string.ok))
+            }
+            waitFor(s(R.string.tab_transactions), 40_000)
+            settle()
         }
-        waitFor(s(R.string.tab_transactions), 40_000)
-        settle()
-
-        // Add an expense through the form
-        tap(s(R.string.add_expense))
-        waitFor(s(R.string.title_field))
-        field(s(R.string.title_field), "Smoke rent")
-        field(s(R.string.amount), "1180")
-        tap("18%")
-        rule.onAllNodesWithText(s(R.string.category)).onFirst().performScrollTo().performClick()
-        settle()
-        tap(s(R.string.seed_rent))
-        rule.onAllNodesWithText(s(R.string.save)).onFirst().performScrollTo().performClick()
-        settle()
-        waitFor("Smoke rent")
-
-        // Add an income with partial payment
-        tap(s(R.string.add_income))
-        waitFor(s(R.string.title_field))
-        field(s(R.string.title_field), "Smoke sale")
-        field(s(R.string.amount), "5000")
-        rule.onAllNodesWithText(s(R.string.category)).onFirst().performScrollTo().performClick()
-        settle()
-        tap(s(R.string.seed_sales))
-        rule.onAllNodesWithText(s(R.string.pay_partial)).onFirst().performScrollTo().performClick()
-        field(s(R.string.amount_paid_now), "2000")
-        rule.onAllNodesWithText(s(R.string.save)).onFirst().performScrollTo().performClick()
-        settle()
-        waitFor("Smoke sale")
-
-        // Open the transaction detail
-        tap("Smoke rent")
-        waitFor(s(R.string.payments))
-        Espresso.pressBack(); settle()
-
-        // Tabs
-        tap(s(R.string.tab_transactions)); waitFor("Smoke rent"); settle()
-        tap(s(R.string.tab_reports)); settle()
-        listOf(
-            R.string.r_daily, R.string.r_weekly, R.string.r_monthly, R.string.r_yearly, R.string.r_custom_range,
-            R.string.r_category, R.string.r_subcategory, R.string.r_payment_mode, R.string.r_cash_flow, R.string.r_bank,
-            R.string.r_upi, R.string.r_supplier, R.string.r_customer, R.string.r_employee, R.string.r_gst,
-            R.string.r_profit_loss, R.string.r_comparison, R.string.r_builder,
-        ).forEach { tap(s(it)); settle() }
-
-        tap(s(R.string.tab_more)); settle()
-        listOf(
-            R.string.pending_approvals, R.string.outstanding, R.string.categories, R.string.payment_methods,
-            R.string.parties, R.string.budgets, R.string.recurring, R.string.users_roles, R.string.audit_log,
-            R.string.trash, R.string.settings,
-        ).forEach { label ->
-            tap(s(label)); settle()
+        step("add expense") {
+            tap(s(R.string.add_expense))
+            waitFor(s(R.string.title_field))
+            field(s(R.string.title_field), "Smoke rent")
+            field(s(R.string.amount), "1180")
+            rule.onAllNodesWithText("18%").onFirst().performScrollTo().performClick()
+            rule.onAllNodesWithText(s(R.string.category)).onFirst().performScrollTo().performClick()
+            settle()
+            tap(s(R.string.seed_rent))
+            rule.onAllNodesWithText(s(R.string.save)).onFirst().performScrollTo().performClick()
+            waitFor(s(R.string.tab_transactions))   // back on a tab screen = saved
+            settle()
+        }
+        step("add income with partial payment") {
+            tap(s(R.string.add_income))
+            waitFor(s(R.string.title_field))
+            field(s(R.string.title_field), "Smoke sale")
+            field(s(R.string.amount), "5000")
+            rule.onAllNodesWithText(s(R.string.category)).onFirst().performScrollTo().performClick()
+            settle()
+            tap(s(R.string.seed_sales))
+            rule.onAllNodesWithText(s(R.string.pay_partial)).onFirst().performScrollTo().performClick()
+            field(s(R.string.amount_paid_now), "2000")
+            rule.onAllNodesWithText(s(R.string.save)).onFirst().performScrollTo().performClick()
+            waitFor(s(R.string.tab_transactions))
+            settle()
+        }
+        step("history shows both entries") {
+            tap(s(R.string.tab_transactions))
+            scrollTo("Smoke rent"); waitFor("Smoke rent")
+            scrollTo("Smoke sale"); waitFor("Smoke sale")
+        }
+        step("transaction detail") {
+            scrollTo("Smoke rent"); tap("Smoke rent")
+            waitFor(s(R.string.payments))
             Espresso.pressBack(); settle()
-            waitFor(s(R.string.logout))
         }
-
-        // Dashboard customisation screen
-        tap(s(R.string.tab_dashboard)); settle()
-        rule.onAllNodes(androidx.compose.ui.test.hasContentDescription(s(R.string.customize_dashboard))).onFirst().performClick()
-        settle()
-        Espresso.pressBack(); settle()
+        step("reports") {
+            tap(s(R.string.tab_reports)); settle()
+            listOf(
+                R.string.r_daily, R.string.r_weekly, R.string.r_monthly, R.string.r_yearly, R.string.r_custom_range,
+                R.string.r_category, R.string.r_subcategory, R.string.r_payment_mode, R.string.r_cash_flow, R.string.r_bank,
+                R.string.r_upi, R.string.r_supplier, R.string.r_customer, R.string.r_employee, R.string.r_gst,
+                R.string.r_profit_loss, R.string.r_comparison, R.string.r_builder,
+            ).forEach { id -> step("report ${s(id)}") { scrollTo(s(id)); tap(s(id)); settle() } }
+        }
+        step("more menu screens") {
+            tap(s(R.string.tab_more)); settle()
+            listOf(
+                R.string.pending_approvals, R.string.outstanding, R.string.categories, R.string.payment_methods,
+                R.string.parties, R.string.budgets, R.string.recurring, R.string.users_roles, R.string.audit_log,
+                R.string.trash, R.string.settings,
+            ).forEach { label ->
+                step("open ${s(label)}") {
+                    scrollTo(s(label)); tap(s(label)); settle()
+                    Espresso.pressBack(); settle()
+                    waitFor(s(R.string.tab_more))
+                }
+            }
+        }
+        step("customize dashboard") {
+            tap(s(R.string.tab_dashboard)); settle()
+            rule.onAllNodes(androidx.compose.ui.test.hasContentDescription(s(R.string.customize_dashboard))).onFirst().performClick()
+            settle()
+            Espresso.pressBack(); settle()
+        }
     }
 }

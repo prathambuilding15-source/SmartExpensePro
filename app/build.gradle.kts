@@ -119,3 +119,9 @@ dependencies {
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
 }
+
+// MigrationTest reads the Room schema JSON from androidTest assets; make sure KSP has written it
+// before those assets are merged (fresh CI checkouts have no app/schemas yet).
+tasks.configureEach {
+    if (name.startsWith("merge") && name.endsWith("AndroidTestAssets")) dependsOn("kspDebugKotlin")
+}

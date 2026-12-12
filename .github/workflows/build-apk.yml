@@ -77,8 +77,9 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           script: |
-            chmod +x gradlew scripts/release-smoke.sh
+            chmod +x gradlew scripts/release-smoke.sh scripts/print-test-failures.sh
             ./gradlew connectedDebugAndroidTest --continue || echo "DEVICE_TESTS_FAILED"
+            ./scripts/print-test-failures.sh
             ./scripts/release-smoke.sh
       - name: Upload test reports
         if: always()
