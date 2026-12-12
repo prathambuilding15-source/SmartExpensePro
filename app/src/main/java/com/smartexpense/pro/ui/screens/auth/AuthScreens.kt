@@ -184,7 +184,10 @@ fun SetupScreen(onDone: () -> Unit, vm: AuthViewModel = hiltViewModel()) {
             onClick = { vm.setup(business, name, username, pin, confirm, onDone) },
             enabled = !busy && business.isNotBlank() && name.isNotBlank() && username.length >= 3 && pin.length >= 4,
             modifier = Modifier.fillMaxWidth().height(52.dp),
-        ) { Text(stringResource(R.string.create_account)) }
+        ) {
+            if (busy) androidx.compose.material3.CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
+            else Text(stringResource(R.string.create_account))
+        }
     }
 }
 
@@ -233,6 +236,7 @@ fun LoginScreen(onLoggedIn: () -> Unit, vm: AuthViewModel = hiltViewModel()) {
                 }
                 if (selected != null) {
                     PinDots(pin.length)
+                    if (busy) androidx.compose.material3.CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 3.dp)
                     errorRes?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }) }
                     lockedUntil?.let { Text(stringResource(R.string.err_locked_until, it), color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }) }
                     PinPad(
