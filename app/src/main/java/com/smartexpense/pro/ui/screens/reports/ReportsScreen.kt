@@ -19,6 +19,36 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.rounded.AccountBalance
+import androidx.compose.material.icons.rounded.Badge
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.CompareArrows
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.LocalShipping
+import androidx.compose.material.icons.rounded.Payments
+import androidx.compose.material.icons.rounded.PieChart
+import androidx.compose.material.icons.rounded.QrCode2
+import androidx.compose.material.icons.rounded.Receipt
+import androidx.compose.material.icons.rounded.ReceiptLong
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Storefront
+import androidx.compose.material.icons.rounded.SwapVert
+import androidx.compose.material.icons.rounded.TrendingUp
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.heading
+import com.smartexpense.pro.ui.components.IconBadge
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.TableChart
@@ -165,12 +195,14 @@ class ReportsViewModel @Inject constructor(
         job = launchSafe(onError = { _state.update { s -> s.copy(loading = false) } }) {
             val s = _state.value
             val records = repo.reportRecords(s.range)
-            val previous = if (s.type == ReportType.COMPARISON) repo.reportRecords(DateRanges.previous(s.range)) else emptyList()
+            val previous = repo.reportRecords(DateRanges.previous(s.range))
             val needsPayments = s.type in setOf(ReportType.CASH_FLOW, ReportType.BANK, ReportType.UPI)
             val payments = if (needsPayments) repo.payments(DateRange(0, s.range.end)) else emptyList()
             val methods = if (needsPayments) repo.paymentMethods() else emptyList()
+            val business = settings.businessName.first()
+            val preparedBy = session.user.value?.let { it.displayName } ?: ""
             val table = withContext(Dispatchers.Default) {
-                t.build(ReportInput(s.type, s.range, records, previous, payments, methods, s.scope, s.includePending, s.spec))
+                t.build(ReportInput(s.type, s.range, records, previous, payments, methods, s.scope, s.includePending, s.spec, business, preparedBy))
             }
             _state.update { it.copy(table = table, loading = false) }
         }
@@ -179,6 +211,25 @@ class ReportsViewModel @Inject constructor(
     fun suggestedFileName(f: ExportFormat): String {
         val s = _state.value
         return "SmartExpense_${s.type.name.lowercase()}_${DateRanges.toLocalDate(s.range.start)}_${DateRanges.toLocalDate(s.range.end)}.${f.ext}"
+    }
+
+    private val _shareEvents = kotlinx.coroutines.flow.MutableSharedFlow<Uri>(extraBufferCapacity = 1)
+    val shareEvents: kotlinx.coroutines.flow.SharedFlow<Uri> = _shareEvents
+
+    /** Writes the report as PDF into the app's private share folder and asks the screen to open the share sheet. */
+    fun share(generatedLine: String) = launchSafe {
+        session.require(Permission.EXPORT_REPORTS)
+        val table = _state.value.table ?: return@launchSafe
+        val business = settings.businessName.first()
+        val uri = withContext(Dispatchers.IO) {
+            val dir = java.io.File(appContext.cacheDir, "shared").apply { mkdirs() }
+            dir.listFiles()?.forEach { it.delete() }
+            val f = java.io.File(dir, suggestedFileName(ExportFormat.PDF))
+            f.outputStream().use { PdfExporter.write(table, business, generatedLine, it) }
+            androidx.core.content.FileProvider.getUriForFile(appContext, appContext.packageName + ".fileprovider", f)
+        }
+        audit.log("SHARE", "report", null, "${_state.value.type} PDF")
+        _shareEvents.tryEmit(uri)
     }
 
     fun export(uri: Uri, format: ExportFormat, generatedLine: String) = launchSafe {
@@ -199,7 +250,33 @@ class ReportsViewModel @Inject constructor(
     }
 }
 
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+enum class ReportGroup(val titleRes: Int, val types: List<ReportType>) {
+    TIME(R.string.rg_time, listOf(ReportType.DAILY, ReportType.WEEKLY, ReportType.MONTHLY, ReportType.YEARLY, ReportType.TRANSACTIONS, ReportType.COMPARISON)),
+    CATEGORIES(R.string.rg_categories, listOf(ReportType.CATEGORY, ReportType.SUBCATEGORY)),
+    MONEY(R.string.rg_money, listOf(ReportType.CASH_FLOW, ReportType.BANK, ReportType.UPI, ReportType.PAYMENT_MODE)),
+    PARTIES(R.string.rg_parties, listOf(ReportType.SUPPLIER, ReportType.CUSTOMER, ReportType.EMPLOYEE)),
+    TAX(R.string.rg_tax, listOf(ReportType.PROFIT_LOSS, ReportType.GST)),
+    TOOLS(R.string.rg_tools, listOf(ReportType.BUILDER)),
+}
+
+fun reportIcon(t: ReportType): ImageVector = when (t) {
+    ReportType.DAILY, ReportType.WEEKLY, ReportType.MONTHLY, ReportType.YEARLY -> Icons.Rounded.CalendarMonth
+    ReportType.TRANSACTIONS -> Icons.Rounded.ReceiptLong
+    ReportType.COMPARISON -> Icons.Rounded.CompareArrows
+    ReportType.CATEGORY, ReportType.SUBCATEGORY -> Icons.Rounded.PieChart
+    ReportType.CASH_FLOW -> Icons.Rounded.SwapVert
+    ReportType.BANK -> Icons.Rounded.AccountBalance
+    ReportType.UPI -> Icons.Rounded.QrCode2
+    ReportType.PAYMENT_MODE -> Icons.Rounded.Payments
+    ReportType.SUPPLIER -> Icons.Rounded.LocalShipping
+    ReportType.CUSTOMER -> Icons.Rounded.Storefront
+    ReportType.EMPLOYEE -> Icons.Rounded.Badge
+    ReportType.PROFIT_LOSS -> Icons.Rounded.TrendingUp
+    ReportType.GST -> Icons.Rounded.Receipt
+    ReportType.BUILDER -> Icons.Rounded.Tune
+}
+
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun ReportsScreen(vm: ReportsViewModel = hiltViewModel()) {
     val s by vm.state.collectAsStateWithLifecycle()
@@ -208,114 +285,266 @@ fun ReportsScreen(vm: ReportsViewModel = hiltViewModel()) {
     LaunchedEffect(config) {
         vm.bind(ReportTables({ context.getString(it) }, { id, args -> context.getString(id, *args) }))
     }
+    LaunchedEffect(Unit) {
+        vm.shareEvents.collect { uri ->
+            val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("application/pdf")
+                .putExtra(android.content.Intent.EXTRA_STREAM, uri).addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            context.startActivity(android.content.Intent.createChooser(send, null))
+        }
+    }
     val generated = stringResource(R.string.generated_on, DateRanges.formatDateTime(System.currentTimeMillis()))
     val pdf = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(ExportFormat.PDF.mime)) { it?.let { u -> vm.export(u, ExportFormat.PDF, generated) } }
     val xlsx = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(ExportFormat.XLSX.mime)) { it?.let { u -> vm.export(u, ExportFormat.XLSX, generated) } }
     val csv = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(ExportFormat.CSV.mime)) { it?.let { u -> vm.export(u, ExportFormat.CSV, generated) } }
+    var picker by remember { mutableStateOf(false) }
 
-    Scaffold(topBar = { AppTopBar(stringResource(R.string.tab_reports)) }) { pad ->
-        LazyColumn(
-            Modifier.fillMaxSize().padding(pad),
-            contentPadding = PaddingValues(horizontal = Spacing.lg, vertical = Spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(Spacing.md),
-        ) {
-            item {
-                Text(stringResource(R.string.report_type), style = MaterialTheme.typography.labelLarge)
-                Spacer(Modifier.height(Spacing.xs))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    ReportType.entries.forEach { t ->
-                        FilterChip(selected = s.type == t, onClick = { vm.selectType(t) }, label = { Text(stringResource(t.titleRes)) })
-                    }
-                }
-            }
-            item { PeriodSelector(s.preset, s.range, vm::selectPeriod) }
-            item {
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Scope.entries.forEach { sc ->
-                        FilterChip(selected = s.scope == sc, onClick = { vm.setScope(sc) }, label = {
-                            Text(stringResource(when (sc) { Scope.BUSINESS -> R.string.scope_business; Scope.PERSONAL -> R.string.scope_personal; Scope.ALL -> R.string.scope_all }))
-                        })
-                    }
-                }
-                SwitchRow(stringResource(R.string.incl_pending), s.includePending) { vm.setIncludePending(it) }
-            }
-            if (s.type == ReportType.BUILDER) item { BuilderPanel(s.spec, vm) }
+    Scaffold(
+        topBar = { AppTopBar(stringResource(R.string.tab_reports)) },
+        bottomBar = {
             if (vm.canExport) {
-                item {
-                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                Surface(color = MaterialTheme.colorScheme.surfaceContainerLowest, shadowElevation = 6.dp) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.sm), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                         ExportButton(stringResource(R.string.export_pdf), Icons.Rounded.PictureAsPdf, Modifier.weight(1f), s.table != null) { pdf.launch(vm.suggestedFileName(ExportFormat.PDF)) }
                         ExportButton(stringResource(R.string.export_excel), Icons.Rounded.TableChart, Modifier.weight(1f), s.table != null) { xlsx.launch(vm.suggestedFileName(ExportFormat.XLSX)) }
                         ExportButton(stringResource(R.string.export_csv), Icons.Rounded.Description, Modifier.weight(1f), s.table != null) { csv.launch(vm.suggestedFileName(ExportFormat.CSV)) }
+                        androidx.compose.material3.FilledTonalButton(
+                            onClick = { vm.share(generated) }, enabled = s.table != null, modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+                        ) { Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.share_report), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     }
                 }
             }
+        },
+    ) { pad ->
+        LazyColumn(
+            Modifier.fillMaxSize().padding(pad),
+            contentPadding = PaddingValues(horizontal = Spacing.screen, vertical = Spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+        ) {
+            item { ReportPickerCard(s.type) { picker = true } }
             item {
-                when {
-                    s.loading && s.table == null -> LoadingBox(Modifier.height(200.dp))
-                    s.table == null -> EmptyState(R.string.no_data_period)
-                    else -> s.table?.allTables()?.forEach { t -> TableView(t); Spacer(Modifier.height(Spacing.md)) }
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    PeriodSelector(s.preset, s.range, vm::selectPeriod)
+                    ScopePill(s.scope, vm::setScope)
+                    FilterChip(selected = s.includePending, onClick = { vm.setIncludePending(!s.includePending) }, label = { Text(stringResource(R.string.incl_pending)) })
                 }
             }
-            item { Spacer(Modifier.height(Spacing.xl)) }
+            if (s.type == ReportType.BUILDER) item { BuilderPanel(s.spec, vm) }
+            if (s.loading) item { androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth()) }
+            val t = s.table
+            if (t == null) {
+                if (!s.loading) item { EmptyState(R.string.no_data_period) }
+            } else {
+                item { KpiGrid(t.summary) }
+                if (t.points.isNotEmpty()) item { KeyPointsCard(t.headings.keyPoints, t.points) }
+                t.chart?.let { c -> item { ChartCard(c) } }
+                t.allTables().filter { it.columns.isNotEmpty() }.forEachIndexed { idx, tb -> item(key = "tb$idx-${tb.title}") { TableView(tb, isMain = idx == 0) } }
+                item { Text(generated, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            }
+            item { Spacer(Modifier.height(Spacing.lg)) }
+        }
+    }
+    if (picker) ReportPickerSheet(s.type, onPick = { vm.selectType(it); picker = false }, onDismiss = { picker = false })
+}
+
+@Composable
+private fun ReportPickerCard(type: ReportType, onClick: () -> Unit) {
+    val group = ReportGroup.entries.first { type in it.types }
+    androidx.compose.material3.Card(
+        onClick = onClick,
+        colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = com.smartexpense.pro.ui.theme.AppTheme.finance.heroContainer),
+        shape = MaterialTheme.shapes.large,
+    ) {
+        Row(Modifier.fillMaxWidth().padding(Spacing.lg), verticalAlignment = Alignment.CenterVertically) {
+            IconBadge(reportIcon(type), tint = androidx.compose.ui.graphics.Color.White, container = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.14f), size = 44)
+            Spacer(Modifier.width(Spacing.md))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(group.titleRes), style = MaterialTheme.typography.labelMedium, color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.75f))
+                Text(stringResource(type.titleRes), style = MaterialTheme.typography.titleLarge, color = androidx.compose.ui.graphics.Color.White)
+            }
+            Text(stringResource(R.string.change), style = MaterialTheme.typography.labelLarge, color = androidx.compose.ui.graphics.Color.White)
+            Icon(Icons.Rounded.ExpandMore, contentDescription = null, tint = androidx.compose.ui.graphics.Color.White)
+        }
+    }
+}
+
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun ReportPickerSheet(current: ReportType, onPick: (ReportType) -> Unit, onDismiss: () -> Unit) {
+    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surfaceContainerLowest) {
+        LazyColumn(contentPadding = PaddingValues(start = Spacing.screen, end = Spacing.screen, bottom = Spacing.xl)) {
+            item { Text(stringResource(R.string.choose_report), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(bottom = Spacing.sm)) }
+            ReportGroup.entries.forEach { g ->
+                item(key = g.name) {
+                    Text(stringResource(g.titleRes), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(top = Spacing.md, bottom = Spacing.xs).semantics { heading() })
+                }
+                items(g.types, key = { it.name }) { t ->
+                    val sel = t == current
+                    Row(
+                        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
+                            .background(if (sel) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent)
+                            .clickable { onPick(t) }.padding(horizontal = Spacing.sm, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        IconBadge(reportIcon(t), tint = MaterialTheme.colorScheme.primary, container = MaterialTheme.colorScheme.primaryContainer, size = 36)
+                        Spacer(Modifier.width(Spacing.md))
+                        Text(stringResource(t.titleRes), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                        if (sel) Icon(Icons.Rounded.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ScopePill(scope: Scope, onPick: (Scope) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val names = mapOf(Scope.BUSINESS to stringResource(R.string.scope_business), Scope.PERSONAL to stringResource(R.string.scope_personal), Scope.ALL to stringResource(R.string.scope_all))
+    Box {
+        androidx.compose.material3.AssistChip(
+            onClick = { open = true },
+            label = { Text(names.getValue(scope)) },
+            trailingIcon = { Icon(Icons.Rounded.ExpandMore, contentDescription = null, modifier = Modifier.size(18.dp)) },
+        )
+        androidx.compose.material3.DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            Scope.entries.forEach { sc ->
+                androidx.compose.material3.DropdownMenuItem(text = { Text(names.getValue(sc)) }, onClick = { onPick(sc); open = false },
+                    trailingIcon = { if (sc == scope) Icon(Icons.Rounded.Check, contentDescription = null) })
+            }
+        }
+    }
+}
+
+@Composable
+private fun KpiGrid(items: List<Pair<String, String>>) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        items.chunked(2).forEach { pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                pair.forEach { (k, v) ->
+                    val desc = "$k $v"
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceContainerLowest, shape = MaterialTheme.shapes.medium,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = desc },
+                    ) {
+                        Column(Modifier.padding(Spacing.md)) {
+                            Text(k, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Spacer(Modifier.height(4.dp))
+                            Text(v, style = MaterialTheme.typography.titleMedium.merge(com.smartexpense.pro.ui.theme.AmountStyle), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun KeyPointsCard(title: String, points: List<String>) {
+    SectionCard(title) {
+        points.forEachIndexed { i, p ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
+                Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = androidx.compose.foundation.shape.CircleShape, modifier = Modifier.size(22.dp)) {
+                    Box(contentAlignment = Alignment.Center) { Text("${i + 1}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimaryContainer) }
+                }
+                Spacer(Modifier.width(Spacing.sm))
+                Text(p, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChartCard(c: com.smartexpense.pro.export.ReportChart) {
+    SectionCard(stringResource(R.string.chart)) {
+        when (c) {
+            is com.smartexpense.pro.export.ReportChart.Bars ->
+                if (c.a.all { it == 0L } && c.b.all { it == 0L }) EmptyState(R.string.no_data_period)
+                else com.smartexpense.pro.ui.components.GroupedBarChart(
+                    points = c.labels.indices.map { com.smartexpense.pro.ui.components.BarPoint(c.labels[it], c.a[it], c.b[it]) },
+                    aLabel = c.aLabel, bLabel = c.bLabel, a11ySummary = stringResource(R.string.chart),
+                )
+            is com.smartexpense.pro.export.ReportChart.Shares -> {
+                val total = c.items.sumOf { it.second }.coerceAtLeast(1L)
+                val palette = com.smartexpense.pro.ui.theme.AppTheme.finance.chart
+                c.items.forEachIndexed { i, (label, value) ->
+                    com.smartexpense.pro.ui.components.ProgressRow(
+                        label, Money.format(value) + " · " + String.format(java.util.Locale.US, "%.0f%%", value * 100.0 / total),
+                        (value.toFloat() / total), palette[i % palette.size],
+                    )
+                }
+            }
         }
     }
 }
 
 @Composable
 private fun ExportButton(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier, enabled: Boolean, onClick: () -> Unit) {
-    OutlinedButton(onClick = onClick, enabled = enabled, modifier = modifier, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)) {
-        Icon(icon, contentDescription = null); Spacer(Modifier.width(4.dp)); Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    OutlinedButton(onClick = onClick, enabled = enabled, modifier = modifier, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp)) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(4.dp)); Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
-/** On-screen rendering of a ReportTable: horizontally scrollable grid, totals in bold. */
+/** On-screen table: horizontally scrollable, zebra rows, bold totals, first 25 rows with "show all". */
 @Composable
-private fun TableView(t: ReportTable) {
+private fun TableView(t: ReportTable, isMain: Boolean) {
+    var expanded by remember(t.title, t.rows.size) { mutableStateOf(false) }
     SectionCard(t.title) {
-        if (t.subtitle.isNotEmpty()) Text(t.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        t.summary.forEach { (k, v) ->
+        if (!isMain && t.subtitle.isNotEmpty()) Text(t.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (!isMain) t.summary.forEach { (k, v) ->
             Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
                 Text(k, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                 Text(v, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
             }
         }
-        if (t.columns.isEmpty()) return@SectionCard
-        Spacer(Modifier.height(Spacing.sm))
         if (t.rows.isEmpty()) { EmptyState(R.string.no_data_period); return@SectionCard }
         val firstW = 150.dp
-        val colW = 110.dp
+        val colW = 112.dp
+        val limit = 25
+        val shown = if (expanded) t.rows.take(1000) else t.rows.take(limit)
         Column(Modifier.horizontalScroll(rememberScrollState())) {
-            Row(Modifier.padding(vertical = 4.dp)) {
+            Row(Modifier.background(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.small).padding(vertical = 8.dp)) {
                 t.columns.forEachIndexed { i, c ->
+                    val numeric = t.rows.firstOrNull()?.getOrNull(i)?.isNumeric == true
                     Text(
-                        c, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, maxLines = 2,
-                        textAlign = if (i == 0) TextAlign.Start else TextAlign.End, modifier = Modifier.width(if (i == 0) firstW else colW).padding(horizontal = 4.dp),
+                        c, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, maxLines = 2, color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        textAlign = if (numeric && i > 0) TextAlign.End else TextAlign.Start, modifier = Modifier.width(if (i == 0) firstW else colW).padding(horizontal = 6.dp),
                     )
                 }
             }
-            HorizontalDivider()
-            val shown = t.rows.take(500)
-            shown.forEach { r -> RowView(t.columns, r, false, firstW, colW) }
-            if (t.rows.size > shown.size) Text(stringResource(R.string.rows_truncated, shown.size, t.rows.size), style = MaterialTheme.typography.bodySmall)
-            t.totals?.let { HorizontalDivider(); RowView(t.columns, it, true, firstW, colW) }
+            shown.forEachIndexed { idx, r -> RowView(t.columns, r, false, firstW, colW, zebra = idx % 2 == 1) }
+            t.totals?.let { RowView(t.columns, it, true, firstW, colW, zebra = false) }
+        }
+        if (t.rows.size > limit) {
+            TextButton(onClick = { expanded = !expanded }) {
+                Text(if (expanded) stringResource(R.string.show_less) else stringResource(R.string.show_all_rows, t.rows.size))
+            }
         }
     }
 }
 
 @Composable
-private fun RowView(columns: List<String>, r: List<Cell>, bold: Boolean, firstW: androidx.compose.ui.unit.Dp, colW: androidx.compose.ui.unit.Dp) {
+private fun RowView(columns: List<String>, r: List<Cell>, bold: Boolean, firstW: androidx.compose.ui.unit.Dp, colW: androidx.compose.ui.unit.Dp, zebra: Boolean) {
     val desc = columns.indices.joinToString(", ") { i -> columns[i] + " " + (r.getOrNull(i)?.display() ?: "") }
-    Row(Modifier.padding(vertical = 4.dp).semantics(mergeDescendants = true) { contentDescription = desc }, verticalAlignment = Alignment.CenterVertically) {
+    val bg = when {
+        bold -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
+        zebra -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+        else -> androidx.compose.ui.graphics.Color.Transparent
+    }
+    Row(Modifier.background(bg).padding(vertical = 7.dp).semantics(mergeDescendants = true) { contentDescription = desc }, verticalAlignment = Alignment.CenterVertically) {
         r.forEachIndexed { i, c ->
             Text(
-                c.display(), style = MaterialTheme.typography.bodySmall, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
+                c.display(), style = MaterialTheme.typography.bodySmall.merge(if (c.isNumeric) com.smartexpense.pro.ui.theme.AmountStyle else androidx.compose.ui.text.TextStyle()),
+                fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
                 maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = if (c.isNumeric) TextAlign.End else TextAlign.Start,
-                modifier = Modifier.width(if (i == 0) firstW else colW).padding(horizontal = 4.dp),
+                modifier = Modifier.width(if (i == 0) firstW else colW).padding(horizontal = 6.dp),
             )
         }
     }
 }
-
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun BuilderPanel(spec: CustomSpec, vm: ReportsViewModel) {

@@ -22,6 +22,8 @@ class ExportTest {
         ),
         totals = listOf(Cell.Text("Total"), Cell.Amount(348_050), Cell.Count(3), Cell.Percent(100.0)),
         summary = listOf("Net" to "₹1,000.00"),
+        points = listOf("Rent is the biggest cost"),
+        meta = listOf("Report period" to "01 Dec 2026 – 10 Dec 2026"),
         sections = listOf(ReportTable("વેચાણ <Sales> & more", "", listOf("A"), listOf(listOf(Cell.Text("x"))))),
     )
 
@@ -34,6 +36,9 @@ class ExportTest {
         assertTrue(csv.contains("\"Rent, office\",2000.00,1,57.47"))
         assertTrue(csv.contains("\"'=HYPERLINK(\"\"x\"\")\",1480.50,2,42.53"))
         assertTrue(csv.contains("Total,3480.50,3,100.00"))
+        assertTrue(csv.contains("## Summary"))
+        assertTrue(csv.contains("## Key points"))
+        assertTrue(csv.contains("1,Rent is the biggest cost"))
     }
 
     @Test fun csvHasUtf8Bom() {
@@ -53,14 +58,18 @@ class ExportTest {
         ZipInputStream(ByteArrayInputStream(out.toByteArray())).use { z ->
             while (true) { val e = z.nextEntry ?: break; entries[e.name] = z.readBytes() }
         }
-        listOf("[Content_Types].xml", "_rels/.rels", "xl/workbook.xml", "xl/_rels/workbook.xml.rels", "xl/styles.xml", "xl/worksheets/sheet1.xml", "xl/worksheets/sheet2.xml")
+        listOf("[Content_Types].xml", "_rels/.rels", "xl/workbook.xml", "xl/_rels/workbook.xml.rels", "xl/styles.xml", "xl/worksheets/sheet1.xml", "xl/worksheets/sheet2.xml", "xl/worksheets/sheet3.xml")
             .forEach { assertTrue("missing $it", it in entries) }
         val f = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
         entries.filterKeys { it.endsWith(".xml") || it.endsWith(".rels") }.forEach { (name, bytes) ->
             f.newDocumentBuilder().parse(ByteArrayInputStream(bytes)) // throws if malformed
             assertTrue(name, bytes.isNotEmpty())
         }
-        val sheet = String(entries.getValue("xl/worksheets/sheet1.xml"), Charsets.UTF_8)
+        val summarySheet = String(entries.getValue("xl/worksheets/sheet1.xml"), Charsets.UTF_8)
+        assertTrue(summarySheet.contains("Category report"))
+        assertTrue(summarySheet.contains("Net"))
+        val sheet = String(entries.getValue("xl/worksheets/sheet2.xml"), Charsets.UTF_8)
+        assertTrue(sheet.contains("state=\"frozen\""))
         assertTrue(sheet.contains("<v>2000.00</v>"))                 // numeric amount cell, not text
         assertTrue(sheet.contains("=HYPERLINK(&quot;x&quot;)"))       // stored as escaped inline text
         val wb = String(entries.getValue("xl/workbook.xml"), Charsets.UTF_8)

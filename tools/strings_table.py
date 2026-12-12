@@ -1,5 +1,44 @@
 # key | English | Hindi | Gujarati
 T = r"""
+key_points|Key points|मुख्य बातें|મુખ્ય મુદ્દા
+summary|Summary|सारांश|સારાંશ
+report_contents|Report contents|रिपोर्ट की सामग्री|રિપોર્ટની સામગ્રી
+page|Page|पृष्ठ|પાનું
+report_period|Report period|रिपोर्ट अवधि|રિપોર્ટ સમયગાળો
+days|days|दिन|દિવસ
+scope|Includes|शामिल|સામેલ
+prepared_by|Prepared by|तैयारकर्ता|તૈયાર કરનાર
+generated|Generated on|बनाया गया|બનાવ્યું
+transactions_in_report|Transactions in this report|इस रिपोर्ट के लेन-देन|આ રિપોર્ટના વ્યવહારો
+payments_in_report|Payments in this report|इस रिपोर्ट के भुगतान|આ રિપોર્ટની ચુકવણીઓ
+pt_no_data|No approved transactions in this period.|इस अवधि में कोई मंज़ूर लेन-देन नहीं।|આ સમયગાળામાં કોઈ મંજૂર વ્યવહાર નથી.
+pt_profit|You made a profit of %1$s in this period.|इस अवधि में %1$s का लाभ हुआ।|આ સમયગાળામાં %1$s નો નફો થયો.
+pt_loss|You made a loss of %1$s in this period.|इस अवधि में %1$s की हानि हुई।|આ સમયગાળામાં %1$s ની ખોટ થઈ.
+pt_income_up|Income increased by %1$s%% compared with the previous period.|पिछली अवधि की तुलना में आय %1$s%% बढ़ी।|અગાઉના સમયગાળાની સરખામણીએ આવક %1$s%% વધી.
+pt_income_down|Income decreased by %1$s%% compared with the previous period.|पिछली अवधि की तुलना में आय %1$s%% घटी।|અગાઉના સમયગાળાની સરખામણીએ આવક %1$s%% ઘટી.
+pt_expense_up|Expenses increased by %1$s%% compared with the previous period.|पिछली अवधि की तुलना में खर्च %1$s%% बढ़ा।|અગાઉના સમયગાળાની સરખામણીએ ખર્ચ %1$s%% વધ્યો.
+pt_expense_down|Expenses decreased by %1$s%% compared with the previous period.|पिछली अवधि की तुलना में खर्च %1$s%% घटा।|અગાઉના સમયગાળાની સરખામણીએ ખર્ચ %1$s%% ઘટ્યો.
+pt_top_category|Biggest expense category: %1$s, %2$s (%3$s of all expenses).|सबसे बड़ी खर्च श्रेणी: %1$s, %2$s (कुल खर्च का %3$s)।|સૌથી મોટી ખર્ચ શ્રેણી: %1$s, %2$s (કુલ ખર્ચના %3$s).
+pt_top_income|Main income source: %1$s, %2$s.|मुख्य आय स्रोत: %1$s, %2$s।|મુખ્ય આવક સ્રોત: %1$s, %2$s.
+pt_busiest_day|Highest spending day: %1$s with %2$s.|सबसे ज़्यादा खर्च का दिन: %1$s, %2$s।|સૌથી વધુ ખર્ચનો દિવસ: %1$s, %2$s.
+pt_avg_daily|Average spending per day: %1$s.|प्रति दिन औसत खर्च: %1$s।|દૈનિક સરેરાશ ખર્ચ: %1$s.
+pt_largest|Largest single expense: %1$s for %2$s.|सबसे बड़ा एकल खर्च: %1$s (%2$s)।|સૌથી મોટો એક ખર્ચ: %1$s (%2$s).
+pt_payment_mode|Most used payment mode: %1$s (%2$s).|सबसे अधिक उपयोग किया गया भुगतान माध्यम: %1$s (%2$s)।|સૌથી વધુ વપરાયેલી ચુકવણી રીત: %1$s (%2$s).
+pt_payables|Still to pay: %1$s across %2$d bills.|अभी देना बाकी: %2$d बिलों में %1$s।|હજુ ચૂકવવાના: %2$d બિલમાં %1$s.
+pt_receivables|Still to collect: %1$s from %2$d entries.|अभी वसूलना बाकी: %2$d प्रविष्टियों से %1$s।|હજુ વસૂલવાના: %2$d એન્ટ્રીમાંથી %1$s.
+pt_gst|GST collected %1$s, GST paid %2$s, net %3$s.|GST वसूला %1$s, GST चुकाया %2$s, शुद्ध %3$s।|GST વસૂલ્યો %1$s, GST ચૂકવ્યો %2$s, ચોખ્ખો %3$s.
+pt_pending|%1$d entries are waiting for approval and are not counted in these figures.|%1$d प्रविष्टियाँ मंज़ूरी की प्रतीक्षा में हैं और इन आँकड़ों में शामिल नहीं हैं।|%1$d એન્ટ્રી મંજૂરીની રાહમાં છે અને આ આંકડામાં સામેલ નથી.
+rg_time|By time|समय अनुसार|સમય મુજબ
+rg_categories|Categories|श्रेणियाँ|શ્રેણીઓ
+rg_money|Money and accounts|पैसा और खाते|પૈસા અને ખાતાં
+rg_parties|Suppliers, customers and staff|आपूर्तिकर्ता, ग्राहक और कर्मचारी|સપ્લાયર, ગ્રાહક અને કર્મચારી
+rg_tax|Profit and GST|लाभ और GST|નફો અને GST
+rg_tools|Tools|टूल|ટૂલ
+choose_report|Choose a report|रिपोर्ट चुनें|રિપોર્ટ પસંદ કરો
+share_report|Share|शेयर|શેર
+chart|Chart|चार्ट|ચાર્ટ
+show_all_rows|Show all %1$d rows|सभी %1$d पंक्तियाँ दिखाएँ|બધી %1$d પંક્તિઓ બતાવો
+show_less|Show fewer rows|कम पंक्तियाँ दिखाएँ|ઓછી પંક્તિઓ બતાવો
 app_protection|App protection|ऐप सुरक्षा|એપ સુરક્ષા
 sec_signature|App is original (signature)|ऐप असली है (हस्ताक्षर)|એપ અસલ છે (સહી)
 sec_debugger|No debugging or tampering|कोई डिबगिंग या छेड़छाड़ नहीं|કોઈ ડિબગિંગ કે છેડછાડ નથી

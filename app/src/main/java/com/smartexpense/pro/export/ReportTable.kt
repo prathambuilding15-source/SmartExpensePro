@@ -27,7 +27,18 @@ sealed interface Cell {
     val isNumeric: Boolean get() = this !is Text
 }
 
-/** A rendered report, independent of output format. */
+/** Chart data shown on screen (exporters print the same numbers as tables). */
+sealed interface ReportChart {
+    data class Bars(val labels: List<String>, val a: List<Long>, val b: List<Long>, val aLabel: String, val bLabel: String) : ReportChart
+    data class Shares(val items: List<Pair<String, Long>>) : ReportChart
+}
+
+/**
+ * A rendered report, independent of output format. Structure (same order on screen, PDF, Excel, CSV):
+ * header [title], [meta] lines (business, period, scope, prepared by, generated), [points] (key
+ * findings in plain words), [summary] key figures, the main table, then [sections] (breakdowns and
+ * the transaction details).
+ */
 data class ReportTable(
     val title: String,
     val subtitle: String,
@@ -36,6 +47,18 @@ data class ReportTable(
     val totals: List<Cell>? = null,
     val summary: List<Pair<String, String>> = emptyList(),
     val sections: List<ReportTable> = emptyList(),
+    val meta: List<Pair<String, String>> = emptyList(),
+    val points: List<String> = emptyList(),
+    val chart: ReportChart? = null,
+    /** Labels used by exporters for the structure headings (localised by the caller). */
+    val headings: ReportHeadings = ReportHeadings(),
 ) {
     fun allTables(): List<ReportTable> = listOf(this) + sections.flatMap { it.allTables() }
 }
+
+data class ReportHeadings(
+    val keyPoints: String = "Key points",
+    val summary: String = "Summary",
+    val reportDetails: String = "Report details",
+    val page: String = "Page",
+)

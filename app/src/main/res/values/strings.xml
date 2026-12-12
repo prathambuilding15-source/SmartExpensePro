@@ -59,7 +59,9 @@
     <string name="change">Change</string>
     <string name="change_pct">Change percent</string>
     <string name="change_pin">Change PIN</string>
+    <string name="chart">Chart</string>
     <string name="choose_profile">Choose your profile</string>
+    <string name="choose_report">Choose a report</string>
     <string name="clear">Clear</string>
     <string name="close">Close</string>
     <string name="closing_balance">Closing balance</string>
@@ -80,6 +82,7 @@
     <string name="d_month">Month</string>
     <string name="d_week">Week</string>
     <string name="date">Date</string>
+    <string name="days">days</string>
     <string name="delete">Delete</string>
     <string name="delete_confirm_msg">Move this transaction to trash? You can restore it later.</string>
     <string name="delete_forever">Delete forever</string>
@@ -139,6 +142,7 @@
     <string name="freq_weekly">Week</string>
     <string name="freq_yearly">Year</string>
     <string name="frequency">Frequency</string>
+    <string name="generated">Generated on</string>
     <string name="generated_on">Generated on %1$s</string>
     <string name="good_afternoon">Good afternoon</string>
     <string name="good_evening">Good evening</string>
@@ -165,6 +169,7 @@
     <string name="input_taxable">Input taxable</string>
     <string name="insights">Insights</string>
     <string name="invalid_gstin">Invalid GSTIN format</string>
+    <string name="key_points">Key points</string>
     <string name="kind_bank">Bank</string>
     <string name="kind_card">Card</string>
     <string name="kind_cash">Cash</string>
@@ -256,6 +261,7 @@
     <string name="p_users">Manage users</string>
     <string name="p_view_all">View all business entries</string>
     <string name="p_view_dashboard">View dashboard</string>
+    <string name="page">Page</string>
     <string name="paid">Paid</string>
     <string name="paid_to">Paid to</string>
     <string name="particulars">Particulars</string>
@@ -275,6 +281,7 @@
     <string name="payment_mode">Payment mode</string>
     <string name="payment_status">Payment status</string>
     <string name="payments">Payments</string>
+    <string name="payments_in_report">Payments in this report</string>
     <string name="pending_approvals">Pending approvals</string>
     <string name="pending_count">%1$d waiting for you</string>
     <string name="per_month">%1$s per month</string>
@@ -295,9 +302,27 @@
     <string name="personal_private_note">Private: visible only to you and excluded from business totals.</string>
     <string name="phone">Phone</string>
     <string name="pin_hint">PIN (4 to 6 digits)</string>
+    <string name="prepared_by">Prepared by</string>
     <string name="previous">Previous</string>
     <string name="privacy">Privacy</string>
     <string name="profit_margin">Profit margin</string>
+    <string name="pt_avg_daily">Average spending per day: %1$s.</string>
+    <string name="pt_busiest_day">Highest spending day: %1$s with %2$s.</string>
+    <string name="pt_expense_down">Expenses decreased by %1$s%% compared with the previous period.</string>
+    <string name="pt_expense_up">Expenses increased by %1$s%% compared with the previous period.</string>
+    <string name="pt_gst">GST collected %1$s, GST paid %2$s, net %3$s.</string>
+    <string name="pt_income_down">Income decreased by %1$s%% compared with the previous period.</string>
+    <string name="pt_income_up">Income increased by %1$s%% compared with the previous period.</string>
+    <string name="pt_largest">Largest single expense: %1$s for %2$s.</string>
+    <string name="pt_loss">You made a loss of %1$s in this period.</string>
+    <string name="pt_no_data">No approved transactions in this period.</string>
+    <string name="pt_payables">Still to pay: %1$s across %2$d bills.</string>
+    <string name="pt_payment_mode">Most used payment mode: %1$s (%2$s).</string>
+    <string name="pt_pending">%1$d entries are waiting for approval and are not counted in these figures.</string>
+    <string name="pt_profit">You made a profit of %1$s in this period.</string>
+    <string name="pt_receivables">Still to collect: %1$s from %2$d entries.</string>
+    <string name="pt_top_category">Biggest expense category: %1$s, %2$s (%3$s of all expenses).</string>
+    <string name="pt_top_income">Main income source: %1$s, %2$s.</string>
     <string name="quick_actions">Quick actions</string>
     <string name="r_bank">Bank</string>
     <string name="r_builder">Custom builder</string>
@@ -330,6 +355,8 @@
     <string name="reject">Reject</string>
     <string name="reject_reason">Reason for rejection</string>
     <string name="remove">Remove</string>
+    <string name="report_contents">Report contents</string>
+    <string name="report_period">Report period</string>
     <string name="report_type">Report</string>
     <string name="reset">Reset</string>
     <string name="reset_pin_optional">New PIN (leave empty to keep)</string>
@@ -338,6 +365,12 @@
     <string name="restore_password_hint">Enter the password used when the backup was created.</string>
     <string name="results_count">%1$d results</string>
     <string name="revenue">Revenue</string>
+    <string name="rg_categories">Categories</string>
+    <string name="rg_money">Money and accounts</string>
+    <string name="rg_parties">Suppliers, customers and staff</string>
+    <string name="rg_tax">Profit and GST</string>
+    <string name="rg_time">By time</string>
+    <string name="rg_tools">Tools</string>
     <string name="role">Role</string>
     <string name="role_accountant">Accountant</string>
     <string name="role_admin">Admin</string>
@@ -346,6 +379,7 @@
     <string name="role_owner">Owner</string>
     <string name="rows_truncated">Showing %1$d of %2$d rows. Export to see all.</string>
     <string name="save">Save</string>
+    <string name="scope">Includes</string>
     <string name="scope_all">Business and personal</string>
     <string name="scope_business">Business</string>
     <string name="scope_personal">My personal</string>
@@ -398,6 +432,9 @@
     <string name="settled">Settled</string>
     <string name="setup_subtitle">Set up your business. Everything stays on this device.</string>
     <string name="share">Share</string>
+    <string name="share_report">Share</string>
+    <string name="show_all_rows">Show all %1$d rows</string>
+    <string name="show_less">Show fewer rows</string>
     <string name="show_permissions">Show role permissions</string>
     <string name="sort">Sort</string>
     <string name="sort_highest">Highest amount</string>
@@ -415,6 +452,7 @@
     <string name="status_pending_owner">Awaiting owner</string>
     <string name="status_rejected">Rejected</string>
     <string name="subcategory">Subcategory</string>
+    <string name="summary">Summary</string>
     <string name="system_default">System</string>
     <string name="tab_dashboard">Home</string>
     <string name="tab_more">More</string>
@@ -433,6 +471,7 @@
     <string name="transaction">Transaction</string>
     <string name="transactions">Transactions</string>
     <string name="transactions_count">%1$d transactions</string>
+    <string name="transactions_in_report">Transactions in this report</string>
     <string name="trash">Trash</string>
     <string name="trash_empty">Trash is empty</string>
     <string name="trend">Income vs expense trend</string>

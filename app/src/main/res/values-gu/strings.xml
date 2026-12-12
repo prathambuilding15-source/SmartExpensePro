@@ -58,7 +58,9 @@
     <string name="change">બદલો</string>
     <string name="change_pct">ફેરફાર ટકા</string>
     <string name="change_pin">PIN બદલો</string>
+    <string name="chart">ચાર્ટ</string>
     <string name="choose_profile">તમારી પ્રોફાઇલ પસંદ કરો</string>
+    <string name="choose_report">રિપોર્ટ પસંદ કરો</string>
     <string name="clear">સાફ કરો</string>
     <string name="close">બંધ કરો</string>
     <string name="closing_balance">અંતિમ બાકી</string>
@@ -79,6 +81,7 @@
     <string name="d_month">મહિનો</string>
     <string name="d_week">અઠવાડિયું</string>
     <string name="date">તારીખ</string>
+    <string name="days">દિવસ</string>
     <string name="delete">કાઢી નાખો</string>
     <string name="delete_confirm_msg">આ વ્યવહારને ટ્રેશમાં મોકલશો? પછી પાછો લાવી શકશો.</string>
     <string name="delete_forever">કાયમ માટે કાઢો</string>
@@ -138,6 +141,7 @@
     <string name="freq_weekly">અઠવાડિયું</string>
     <string name="freq_yearly">વર્ષ</string>
     <string name="frequency">આવર્તન</string>
+    <string name="generated">બનાવ્યું</string>
     <string name="generated_on">%1$s ના રોજ બનાવ્યું</string>
     <string name="good_afternoon">શુભ બપોર</string>
     <string name="good_evening">શુભ સાંજ</string>
@@ -164,6 +168,7 @@
     <string name="input_taxable">ઇનપુટ કરપાત્ર</string>
     <string name="insights">આંતરદૃષ્ટિ</string>
     <string name="invalid_gstin">અમાન્ય GSTIN ફોર્મેટ</string>
+    <string name="key_points">મુખ્ય મુદ્દા</string>
     <string name="kind_bank">બેંક</string>
     <string name="kind_card">કાર્ડ</string>
     <string name="kind_cash">રોકડ</string>
@@ -255,6 +260,7 @@
     <string name="p_users">વપરાશકર્તા સંચાલન</string>
     <string name="p_view_all">બધી વ્યવસાયિક એન્ટ્રી જુઓ</string>
     <string name="p_view_dashboard">ડેશબોર્ડ જુઓ</string>
+    <string name="page">પાનું</string>
     <string name="paid">ચૂકવેલ</string>
     <string name="paid_to">કોને ચૂકવ્યું</string>
     <string name="particulars">વિગત</string>
@@ -274,6 +280,7 @@
     <string name="payment_mode">ચુકવણીની રીત</string>
     <string name="payment_status">ચુકવણીની સ્થિતિ</string>
     <string name="payments">ચુકવણીઓ</string>
+    <string name="payments_in_report">આ રિપોર્ટની ચુકવણીઓ</string>
     <string name="pending_approvals">બાકી મંજૂરીઓ</string>
     <string name="pending_count">%1$d તમારી રાહમાં</string>
     <string name="per_month">દર મહિને %1$s</string>
@@ -294,9 +301,27 @@
     <string name="personal_private_note">ખાનગી: ફક્ત તમને દેખાય છે અને વ્યવસાયિક કુલમાં સામેલ નથી.</string>
     <string name="phone">ફોન</string>
     <string name="pin_hint">PIN (4 થી 6 અંક)</string>
+    <string name="prepared_by">તૈયાર કરનાર</string>
     <string name="previous">અગાઉનું</string>
     <string name="privacy">ગોપનીયતા</string>
     <string name="profit_margin">નફાનું માર્જિન</string>
+    <string name="pt_avg_daily">દૈનિક સરેરાશ ખર્ચ: %1$s.</string>
+    <string name="pt_busiest_day">સૌથી વધુ ખર્ચનો દિવસ: %1$s, %2$s.</string>
+    <string name="pt_expense_down">અગાઉના સમયગાળાની સરખામણીએ ખર્ચ %1$s%% ઘટ્યો.</string>
+    <string name="pt_expense_up">અગાઉના સમયગાળાની સરખામણીએ ખર્ચ %1$s%% વધ્યો.</string>
+    <string name="pt_gst">GST વસૂલ્યો %1$s, GST ચૂકવ્યો %2$s, ચોખ્ખો %3$s.</string>
+    <string name="pt_income_down">અગાઉના સમયગાળાની સરખામણીએ આવક %1$s%% ઘટી.</string>
+    <string name="pt_income_up">અગાઉના સમયગાળાની સરખામણીએ આવક %1$s%% વધી.</string>
+    <string name="pt_largest">સૌથી મોટો એક ખર્ચ: %1$s (%2$s).</string>
+    <string name="pt_loss">આ સમયગાળામાં %1$s ની ખોટ થઈ.</string>
+    <string name="pt_no_data">આ સમયગાળામાં કોઈ મંજૂર વ્યવહાર નથી.</string>
+    <string name="pt_payables">હજુ ચૂકવવાના: %2$d બિલમાં %1$s.</string>
+    <string name="pt_payment_mode">સૌથી વધુ વપરાયેલી ચુકવણી રીત: %1$s (%2$s).</string>
+    <string name="pt_pending">%1$d એન્ટ્રી મંજૂરીની રાહમાં છે અને આ આંકડામાં સામેલ નથી.</string>
+    <string name="pt_profit">આ સમયગાળામાં %1$s નો નફો થયો.</string>
+    <string name="pt_receivables">હજુ વસૂલવાના: %2$d એન્ટ્રીમાંથી %1$s.</string>
+    <string name="pt_top_category">સૌથી મોટી ખર્ચ શ્રેણી: %1$s, %2$s (કુલ ખર્ચના %3$s).</string>
+    <string name="pt_top_income">મુખ્ય આવક સ્રોત: %1$s, %2$s.</string>
     <string name="quick_actions">ઝડપી ક્રિયાઓ</string>
     <string name="r_bank">બેંક</string>
     <string name="r_builder">કસ્ટમ બિલ્ડર</string>
@@ -329,6 +354,8 @@
     <string name="reject">નામંજૂર કરો</string>
     <string name="reject_reason">નામંજૂરીનું કારણ</string>
     <string name="remove">દૂર કરો</string>
+    <string name="report_contents">રિપોર્ટની સામગ્રી</string>
+    <string name="report_period">રિપોર્ટ સમયગાળો</string>
     <string name="report_type">રિપોર્ટ</string>
     <string name="reset">રીસેટ</string>
     <string name="reset_pin_optional">નવો PIN (રાખવા ખાલી છોડો)</string>
@@ -337,6 +364,12 @@
     <string name="restore_password_hint">બેકઅપ બનાવતી વખતે વાપરેલો પાસવર્ડ દાખલ કરો.</string>
     <string name="results_count">%1$d પરિણામો</string>
     <string name="revenue">આવક</string>
+    <string name="rg_categories">શ્રેણીઓ</string>
+    <string name="rg_money">પૈસા અને ખાતાં</string>
+    <string name="rg_parties">સપ્લાયર, ગ્રાહક અને કર્મચારી</string>
+    <string name="rg_tax">નફો અને GST</string>
+    <string name="rg_time">સમય મુજબ</string>
+    <string name="rg_tools">ટૂલ</string>
     <string name="role">ભૂમિકા</string>
     <string name="role_accountant">એકાઉન્ટન્ટ</string>
     <string name="role_admin">એડમિન</string>
@@ -345,6 +378,7 @@
     <string name="role_owner">માલિક</string>
     <string name="rows_truncated">%2$d માંથી %1$d પંક્તિઓ બતાવી. બધી જોવા નિકાસ કરો.</string>
     <string name="save">સાચવો</string>
+    <string name="scope">સામેલ</string>
     <string name="scope_all">વ્યવસાય અને અંગત</string>
     <string name="scope_business">વ્યવસાય</string>
     <string name="scope_personal">મારું અંગત</string>
@@ -397,6 +431,9 @@
     <string name="settled">પતાવ્યું</string>
     <string name="setup_subtitle">તમારો વ્યવસાય સેટ કરો. બધું આ જ ઉપકરણ પર રહે છે.</string>
     <string name="share">ભાગ</string>
+    <string name="share_report">શેર</string>
+    <string name="show_all_rows">બધી %1$d પંક્તિઓ બતાવો</string>
+    <string name="show_less">ઓછી પંક્તિઓ બતાવો</string>
     <string name="show_permissions">ભૂમિકાની પરવાનગીઓ બતાવો</string>
     <string name="sort">ક્રમ ગોઠવો</string>
     <string name="sort_highest">સૌથી વધુ રકમ</string>
@@ -414,6 +451,7 @@
     <string name="status_pending_owner">માલિકની રાહ</string>
     <string name="status_rejected">નામંજૂર</string>
     <string name="subcategory">પેટા શ્રેણી</string>
+    <string name="summary">સારાંશ</string>
     <string name="system_default">સિસ્ટમ</string>
     <string name="tab_dashboard">હોમ</string>
     <string name="tab_more">વધુ</string>
@@ -432,6 +470,7 @@
     <string name="transaction">વ્યવહાર</string>
     <string name="transactions">વ્યવહારો</string>
     <string name="transactions_count">%1$d વ્યવહારો</string>
+    <string name="transactions_in_report">આ રિપોર્ટના વ્યવહારો</string>
     <string name="trash">ટ્રેશ</string>
     <string name="trash_empty">ટ્રેશ ખાલી છે</string>
     <string name="trend">આવક સામે ખર્ચનો વલણ</string>

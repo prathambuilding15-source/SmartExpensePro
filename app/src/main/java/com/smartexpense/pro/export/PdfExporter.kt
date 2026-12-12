@@ -2,111 +2,208 @@ package com.smartexpense.pro.export
 
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
+import android.text.Layout
+import android.text.StaticLayout
+import android.text.TextPaint
 import java.io.OutputStream
 
-/** Renders a ReportTable to A4 PDF pages with Android's built-in PdfDocument (no network, no libraries). */
+/**
+ * Structured A4 PDF built with Android's PdfDocument (offline, no libraries):
+ *  1. Navy header band: business name, report title, period
+ *  2. Details block (meta: period, scope, prepared by, generated on)
+ *  3. Key points as a numbered list
+ *  4. Summary key figures in a 2-column grid
+ *  5. Each table as its own titled section (main table, breakdowns, transaction details);
+ *     the column header repeats on every new page; totals row in bold
+ *  Footer on every page: report title and page number.
+ */
 object PdfExporter {
     private const val W = 595 // A4 at 72 dpi
     private const val H = 842
     private const val M = 36f
+    private val NAVY = Color.rgb(10, 31, 68)
+    private val BLUE = Color.rgb(29, 78, 216)
+    private val GREY = Color.rgb(71, 85, 105)
+    private val LINE = Color.rgb(226, 232, 240)
+    private val ZEBRA = Color.rgb(244, 246, 250)
+    private val TINT = Color.rgb(219, 231, 255)
 
     fun write(report: ReportTable, businessName: String, generatedLine: String, out: OutputStream) {
         val doc = PdfDocument()
-        val titleP = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 16f; typeface = Typeface.DEFAULT_BOLD; color = Color.rgb(11, 93, 75) }
-        val subP = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 9f; color = Color.DKGRAY }
-        val headP = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 9f; typeface = Typeface.DEFAULT_BOLD; color = Color.WHITE }
-        val cellP = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 9f; color = Color.BLACK }
-        val boldP = Paint(cellP).apply { typeface = Typeface.DEFAULT_BOLD }
-        val fill = Paint().apply { color = Color.rgb(11, 93, 75) }
-        val zebra = Paint().apply { color = Color.rgb(240, 246, 244) }
-        val line = Paint().apply { color = Color.LTGRAY; strokeWidth = 0.5f }
+        val white = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = 10f }
+        val bandTitle = TextPaint(white).apply { textSize = 18f; typeface = Typeface.DEFAULT_BOLD }
+        val h2 = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 12.5f; typeface = Typeface.DEFAULT_BOLD; color = BLUE }
+        val body = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 9.5f; color = Color.BLACK }
+        val muted = TextPaint(body).apply { color = GREY; textSize = 8.5f }
+        val bold = TextPaint(body).apply { typeface = Typeface.DEFAULT_BOLD }
+        val headP = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 8.5f; typeface = Typeface.DEFAULT_BOLD; color = NAVY }
+        val cellP = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 8.5f; color = Color.BLACK }
+        val cellBold = TextPaint(cellP).apply { typeface = Typeface.DEFAULT_BOLD }
+        val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+        val line = Paint().apply { color = LINE; strokeWidth = 0.6f }
 
         var pageNo = 0
         var page: PdfDocument.Page? = null
         var y = 0f
+        val usable = W - 2 * M
 
-        fun finishPage() {
-            page?.let { p ->
-                p.canvas.drawText("$pageNo", W - M, H - 18f, subP.apply { textAlign = Paint.Align.RIGHT })
-                subP.textAlign = Paint.Align.LEFT
-                doc.finishPage(p)
-            }
+        fun footer() {
+            val p = page ?: return
+            val c = p.canvas
+            c.drawLine(M, H - 30f, W - M, H - 30f, line)
+            c.drawText(ellipsize(report.title + " · " + businessName, muted, usable - 80), M, H - 18f, muted)
+            muted.textAlign = Paint.Align.RIGHT
+            c.drawText("${report.headings.page} $pageNo", W - M, H - 18f, muted)
+            muted.textAlign = Paint.Align.LEFT
+            doc.finishPage(p)
         }
 
         fun newPage() {
-            finishPage()
+            footer()
             pageNo++
             page = doc.startPage(PdfDocument.PageInfo.Builder(W, H, pageNo).create())
             y = M
-            page!!.canvas.drawText(businessName, M, y + 10f, subP); y += 16f
         }
 
-        fun ellipsize(text: String, p: Paint, maxW: Float): String {
-            if (p.measureText(text) <= maxW) return text
-            var t = text
-            while (t.isNotEmpty() && p.measureText("$t…") > maxW) t = t.dropLast(1)
-            return "$t…"
-        }
+        fun ensure(space: Float) { if (y + space > H - 44f) newPage() }
 
-        newPage()
-        for (t in report.allTables()) {
-            if (y > H - 140) newPage()
+        /** Draws wrapped text and advances y. */
+        fun para(text: String, paint: TextPaint, x: Float = M, width: Float = usable, gap: Float = 3f) {
+            val layout = StaticLayout.Builder.obtain(text, 0, text.length, paint, width.toInt()).setAlignment(Layout.Alignment.ALIGN_NORMAL).build()
+            ensure(layout.height.toFloat())
             val c = page!!.canvas
-            c.drawText(t.title, M, y + 16f, titleP); y += 24f
-            if (t.subtitle.isNotEmpty()) { c.drawText(t.subtitle, M, y + 9f, subP); y += 14f }
-            if (t === report) { c.drawText(generatedLine, M, y + 9f, subP); y += 14f }
-            for ((k, v) in t.summary) {
-                if (y > H - 60) newPage()
-                page!!.canvas.drawText(k, M, y + 10f, boldP)
-                page!!.canvas.drawText(v, M + 200f, y + 10f, cellP); y += 14f
-            }
+            c.save(); c.translate(x, y); layout.draw(c); c.restore()
+            y += layout.height + gap
+        }
+
+        fun heading(text: String) {
+            ensure(40f)
+            y += 8f
+            page!!.canvas.drawText(text, M, y + 12f, h2)
+            y += 18f
+            page!!.canvas.drawLine(M, y, W - M, y, line)
             y += 6f
+        }
+
+        // ---- 1. Header band ----
+        newPage()
+        run {
+            val c = page!!.canvas
+            fill.color = NAVY
+            c.drawRoundRect(RectF(M, y, W - M, y + 76f), 10f, 10f, fill)
+            c.drawText(ellipsize(businessName.ifBlank { "SMART EXPENSE PRO" }, white, usable - 24), M + 14f, y + 22f, white)
+            c.drawText(ellipsize(report.title, bandTitle, usable - 24), M + 14f, y + 46f, bandTitle)
+            c.drawText(ellipsize(report.subtitle, white, usable - 24), M + 14f, y + 64f, white.apply { alpha = 210 })
+            white.alpha = 255
+            y += 88f
+        }
+
+        // ---- 2. Details ----
+        if (report.meta.isNotEmpty()) {
+            report.meta.forEach { (k, v) ->
+                ensure(14f)
+                page!!.canvas.drawText(k, M, y + 10f, muted)
+                page!!.canvas.drawText(ellipsize(v, body, usable - 140), M + 140f, y + 10f, body)
+                y += 14f
+            }
+            y += 4f
+        } else {
+            para(generatedLine, muted)
+        }
+
+        // ---- 3. Key points ----
+        if (report.points.isNotEmpty()) {
+            heading(report.headings.keyPoints)
+            report.points.forEachIndexed { i, p ->
+                ensure(14f)
+                page!!.canvas.drawText("${i + 1}.", M + 2f, y + 9.5f, bold)
+                para(p, body, x = M + 18f, width = usable - 18f, gap = 4f)
+            }
+        }
+
+        // ---- 4. Summary grid ----
+        if (report.summary.isNotEmpty()) {
+            heading(report.headings.summary)
+            val colW = (usable - 10f) / 2
+            report.summary.chunked(2).forEach { pair ->
+                ensure(40f)
+                pair.forEachIndexed { i, (k, v) ->
+                    val x = M + i * (colW + 10f)
+                    fill.color = ZEBRA
+                    page!!.canvas.drawRoundRect(RectF(x, y, x + colW, y + 34f), 6f, 6f, fill)
+                    page!!.canvas.drawText(ellipsize(k, muted, colW - 16), x + 8f, y + 13f, muted)
+                    page!!.canvas.drawText(ellipsize(v, bold.apply { textSize = 11f }, colW - 16), x + 8f, y + 27f, bold)
+                    bold.textSize = 9.5f
+                }
+                y += 40f
+            }
+        }
+
+        // ---- 5. Tables ----
+        for (t in report.allTables()) {
             if (t.columns.isEmpty()) continue
-            val usable = W - 2 * M
-            // First column gets extra room for labels
+            heading(t.title)
+            if (t !== report && t.subtitle.isNotEmpty()) para(t.subtitle, muted)
+            if (t !== report) t.summary.forEach { (k, v) -> para("$k: $v", body, gap = 1f) }
+
             val n = t.columns.size
-            val firstW = if (n == 1) usable else usable * 0.34f.coerceAtLeast(1f / n)
-            val otherW = if (n == 1) 0f else (usable - firstW) / (n - 1)
-            fun colX(i: Int) = M + if (i == 0) 0f else firstW + otherW * (i - 1)
-            fun colW(i: Int) = if (i == 0) firstW else otherW
+            val numericCols = t.columns.indices.map { i -> t.rows.firstOrNull()?.getOrNull(i)?.isNumeric == true }
+            // Text columns get more room than numeric ones
+            val weights = t.columns.indices.map { i -> if (i == 0) 1.6f else if (numericCols[i]) 1f else 1.25f }
+            val total = weights.sum()
+            val widths = weights.map { usable * it / total }
+            val xs = widths.runningFold(M) { acc, w -> acc + w }
 
             fun header() {
-                val cv = page!!.canvas
-                cv.drawRect(M, y, W - M, y + 16f, fill)
+                ensure(36f)
+                val c = page!!.canvas
+                fill.color = TINT
+                c.drawRect(M, y, W - M, y + 18f, fill)
                 t.columns.forEachIndexed { i, h ->
-                    val numeric = t.rows.firstOrNull()?.getOrNull(i)?.isNumeric == true
-                    val txt = ellipsize(h, headP, colW(i) - 6f)
-                    if (numeric) { headP.textAlign = Paint.Align.RIGHT; cv.drawText(txt, colX(i) + colW(i) - 3f, y + 11.5f, headP) }
-                    else { headP.textAlign = Paint.Align.LEFT; cv.drawText(txt, colX(i) + 3f, y + 11.5f, headP) }
+                    val txt = ellipsize(h, headP, widths[i] - 6f)
+                    if (numericCols[i] && i > 0) { headP.textAlign = Paint.Align.RIGHT; c.drawText(txt, xs[i] + widths[i] - 3f, y + 12.5f, headP) }
+                    else { headP.textAlign = Paint.Align.LEFT; c.drawText(txt, xs[i] + 3f, y + 12.5f, headP) }
                 }
                 headP.textAlign = Paint.Align.LEFT
-                y += 16f
+                y += 18f
             }
 
-            fun row(cells: List<Cell>, bold: Boolean, shade: Boolean) {
-                if (y > H - 50) { newPage(); header() }
-                val cv = page!!.canvas
-                if (shade) cv.drawRect(M, y, W - M, y + 14f, zebra)
-                val p = if (bold) boldP else cellP
+            fun row(cells: List<Cell>, isTotal: Boolean, shade: Boolean) {
+                if (y + 15f > H - 44f) { newPage(); header() }
+                val c = page!!.canvas
+                if (shade) { fill.color = ZEBRA; c.drawRect(M, y, W - M, y + 15f, fill) }
+                if (isTotal) { fill.color = TINT; c.drawRect(M, y, W - M, y + 15f, fill) }
+                val p = if (isTotal) cellBold else cellP
                 cells.forEachIndexed { i, cell ->
-                    val txt = ellipsize(cell.display(), p, colW(i) - 6f)
-                    if (cell.isNumeric) { p.textAlign = Paint.Align.RIGHT; cv.drawText(txt, colX(i) + colW(i) - 3f, y + 10f, p) }
-                    else { p.textAlign = Paint.Align.LEFT; cv.drawText(txt, colX(i) + 3f, y + 10f, p) }
+                    if (i >= n) return@forEachIndexed
+                    val txt = ellipsize(cell.display(), p, widths[i] - 6f)
+                    if (cell.isNumeric) { p.textAlign = Paint.Align.RIGHT; c.drawText(txt, xs[i] + widths[i] - 3f, y + 10.5f, p) }
+                    else { p.textAlign = Paint.Align.LEFT; c.drawText(txt, xs[i] + 3f, y + 10.5f, p) }
                 }
                 p.textAlign = Paint.Align.LEFT
-                y += 14f
-                if (bold) cv.drawLine(M, y, W - M, y, line)
+                y += 15f
+                c.drawLine(M, y, W - M, y, line)
             }
 
             header()
+            if (t.rows.isEmpty()) para("—", muted)
             t.rows.forEachIndexed { idx, r -> row(r, false, idx % 2 == 1) }
             t.totals?.let { row(it, true, false) }
-            y += 16f
+            y += 6f
         }
-        finishPage()
+        para(generatedLine, muted)
+        footer()
         doc.writeTo(out)
         doc.close()
+    }
+
+    private fun ellipsize(text: String, p: Paint, maxW: Float): String {
+        if (p.measureText(text) <= maxW) return text
+        var t = text
+        while (t.isNotEmpty() && p.measureText("$t…") > maxW) t = t.dropLast(1)
+        return "$t…"
     }
 }

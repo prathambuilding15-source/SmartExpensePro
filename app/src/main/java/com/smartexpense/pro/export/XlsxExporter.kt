@@ -44,17 +44,20 @@ object XlsxExporter {
     private const val STYLES = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
 <numFmts count="2"><numFmt numFmtId="164" formatCode="&quot;₹&quot;#,##0.00;[Red]-&quot;₹&quot;#,##0.00"/><numFmt numFmtId="165" formatCode="0.0&quot;%&quot;"/></numFmts>
-<fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font></fonts>
-<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDCEFE9"/><bgColor indexed="64"/></patternFill></fill></fills>
+<fonts count="5"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="16"/><color rgb="FF0A1F44"/><name val="Calibri"/></font><font><b/><sz val="12"/><color rgb="FF1D4ED8"/><name val="Calibri"/></font><font><sz val="10"/><color rgb="FF475569"/><name val="Calibri"/></font></fonts>
+<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDBE7FF"/><bgColor indexed="64"/></patternFill></fill></fills>
 <borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="6">
+<cellXfs count="9">
 <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
 <xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>
 <xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>
 <xf numFmtId="164" fontId="1" fillId="2" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1"/>
 <xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>
 <xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf>
+<xf numFmtId="0" fontId="4" fillId="0" borderId="0" xfId="0" applyFont="1"/>
 </cellXfs>
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
 </styleSheet>"""
@@ -66,10 +69,40 @@ object XlsxExporter {
         is Cell.Percent -> if (c.value == null) "<c r=\"$ref\"/>" else "<c r=\"$ref\" s=\"4\"><v>${c.raw()}</v></c>"
     }
 
+    private fun styled(ref: String, text: String, style: Int) =
+        "<c r=\"$ref\" t=\"inlineStr\" s=\"$style\"><is><t xml:space=\"preserve\">${xml(text)}</t></is></c>"
+
+    /** First sheet: report header, meta, numbered key points and summary figures. */
+    fun summarySheetXml(t: ReportTable): String {
+        val sb = StringBuilder()
+        sb.append("""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>""")
+        sb.append("""<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">""")
+        sb.append("<cols><col min=\"1\" max=\"1\" width=\"34\" customWidth=\"1\"/><col min=\"2\" max=\"2\" width=\"90\" customWidth=\"1\"/></cols><sheetData>")
+        var r = 1
+        fun row(content: String) { sb.append("<row r=\"$r\">$content</row>"); r++ }
+        row(styled("A$r", t.title, 5))
+        if (t.subtitle.isNotEmpty()) row(styled("A$r", t.subtitle, 8))
+        t.meta.forEach { (k, v) -> row(styled("A$r", k, 1) + styled("B$r", v, 0)) }
+        if (t.points.isNotEmpty()) {
+            r++; row(styled("A$r", t.headings.keyPoints, 6))
+            t.points.forEachIndexed { i, p -> row(styled("A$r", "${i + 1}.", 0) + styled("B$r", p, 7)) }
+        }
+        if (t.summary.isNotEmpty()) {
+            r++; row(styled("A$r", t.headings.summary, 6))
+            t.summary.forEach { (k, v) -> row(styled("A$r", k, 1) + styled("B$r", v, 0)) }
+        }
+        r++; row(styled("A$r", t.headings.reportDetails, 6))
+        t.allTables().filter { it.columns.isNotEmpty() }.forEach { tb -> row(styled("A$r", "• " + tb.title, 0) + styled("B$r", "${tb.rows.size} rows", 8)) }
+        sb.append("</sheetData></worksheet>")
+        return sb.toString()
+    }
+
     fun sheetXml(t: ReportTable): String {
         val sb = StringBuilder()
         sb.append("""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>""")
         sb.append("""<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">""")
+        val headerRowNo = 3 + (if (t.subtitle.isNotEmpty()) 1 else 0) + t.summary.size
+        sb.append("<sheetViews><sheetView workbookViewId=\"0\"><pane ySplit=\"$headerRowNo\" topLeftCell=\"A${headerRowNo + 1}\" activePane=\"bottomLeft\" state=\"frozen\"/></sheetView></sheetViews>")
         val widths = t.columns.indices.map { i ->
             val maxLen = (listOf(t.columns[i].length) + t.rows.map { it.getOrNull(i)?.display()?.length ?: 0 }).max()
             (maxLen + 3).coerceIn(10, 50)
@@ -110,9 +143,12 @@ object XlsxExporter {
     }
 
     fun write(report: ReportTable, out: OutputStream) {
-        val tables = report.allTables()
+        // Sheet 1 = Summary; then one sheet per table (main table, breakdowns, transaction details)
+        val dataTables = report.allTables().filter { it.columns.isNotEmpty() }.map { if (it === report) it.copy(summary = emptyList()) else it }
         val used = mutableSetOf<String>()
-        val names = tables.map { sheetName(it.title, used) }
+        val names = listOf(sheetName(report.headings.summary, used)) + dataTables.map { sheetName(it.title, used) }
+        val sheets: List<String> = listOf(summarySheetXml(report)) + dataTables.map { sheetXml(it) }
+        val tables = sheets
         ZipOutputStream(out).use { zip ->
             fun put(path: String, content: String) {
                 zip.putNextEntry(ZipEntry(path))
@@ -139,7 +175,7 @@ object XlsxExporter {
                     """<Relationship Id="rId${tables.size + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>"""
             )
             put("xl/styles.xml", STYLES)
-            tables.forEachIndexed { i, t -> put("xl/worksheets/sheet${i + 1}.xml", sheetXml(t)) }
+            sheets.forEachIndexed { i, x -> put("xl/worksheets/sheet${i + 1}.xml", x) }
         }
     }
 }

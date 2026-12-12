@@ -18,7 +18,10 @@ import com.smartexpense.pro.domain.Scope
 import com.smartexpense.pro.domain.TxRecord
 import com.smartexpense.pro.domain.TxType
 import com.smartexpense.pro.export.Cell
+import com.smartexpense.pro.export.ReportChart
+import com.smartexpense.pro.export.ReportHeadings
 import com.smartexpense.pro.export.ReportTable
+import java.util.Locale
 
 enum class ReportType(val titleRes: Int) {
     DAILY(R.string.r_daily), WEEKLY(R.string.r_weekly), MONTHLY(R.string.r_monthly), YEARLY(R.string.r_yearly),
@@ -41,6 +44,9 @@ class ReportInput(
     val scope: Scope,
     val includePending: Boolean,
     val spec: CustomSpec,
+    val businessName: String = "",
+    val preparedBy: String = "",
+    val generatedAt: Long = System.currentTimeMillis(),
 )
 
 /** Turns ReportEngine results into format-independent tables. [s] resolves localized strings. */
@@ -49,7 +55,157 @@ class ReportTables(private val s: (Int) -> String, private val sf: (Int, Array<o
     private fun amt(v: Long) = Cell.Amount(v)
     private fun txt(v: String) = Cell.Text(v)
 
+    /** Full report: base tables + details block, key points, key figures, chart and transaction details. */
     fun build(i: ReportInput): ReportTable {
+        val base = buildBase(i)
+        val counted = ReportEngine.filter(i.records, i.scope, i.includePending)
+        val standard = summaryPairs(counted, i.range) + listOf(
+            s(R.string.payables) to Cell.Amount(counted.filter { it.type == TxType.EXPENSE }.sumOf { it.due }).display(),
+            s(R.string.receivables) to Cell.Amount(counted.filter { it.type == TxType.INCOME }.sumOf { it.due }).display(),
+        )
+        val details = detailsSection(i, counted)
+        return base.copy(
+            summary = (standard + base.summary).distinctBy { it.first },
+            meta = meta(i),
+            points = keyPoints(i, counted),
+            chart = chartFor(i, counted),
+            sections = base.sections + listOfNotNull(details),
+            headings = ReportHeadings(s(R.string.key_points), s(R.string.summary), s(R.string.report_contents), s(R.string.page)),
+        )
+    }
+
+    private fun meta(i: ReportInput): List<Pair<String, String>> = listOfNotNull(
+        i.businessName.takeIf { it.isNotBlank() }?.let { s(R.string.business_name) to it },
+        s(R.string.report_period) to (DateRanges.formatDate(i.range.start) + " – " + DateRanges.formatDate(i.range.end) + " (" + i.range.days + " " + s(R.string.days) + ")"),
+        s(R.string.scope) to (s(scopeRes(i.scope)) + if (i.includePending) " · " + s(R.string.incl_pending) else ""),
+        i.preparedBy.takeIf { it.isNotBlank() }?.let { s(R.string.prepared_by) to it },
+        s(R.string.generated) to DateRanges.formatDateTime(i.generatedAt),
+    )
+
+    private fun pctText(v: Double) = String.format(Locale.US, "%.1f", kotlin.math.abs(v))
+
+    /** Plain-language findings, most important first. */
+    private fun keyPoints(i: ReportInput, rs: List<TxRecord>): List<String> {
+        val out = mutableListOf<String>()
+        if (rs.isEmpty()) {
+            out += s(R.string.pt_no_data)
+        } else {
+            val sm = ReportEngine.summarize(rs, i.range)
+            out += if (sm.net >= 0) sf(R.string.pt_profit, arrayOf(Cell.Amount(sm.net).display())) else sf(R.string.pt_loss, arrayOf(Cell.Amount(-sm.net).display()))
+            val prev = ReportEngine.summarize(ReportEngine.filter(i.previousRecords, i.scope, i.includePending), DateRanges.previous(i.range))
+            ReportEngine.percentChange(sm.income, prev.income)?.let { out += sf(if (it >= 0) R.string.pt_income_up else R.string.pt_income_down, arrayOf(pctText(it))) }
+            ReportEngine.percentChange(sm.expense, prev.expense)?.let { out += sf(if (it >= 0) R.string.pt_expense_up else R.string.pt_expense_down, arrayOf(pctText(it))) }
+            ReportEngine.byCategory(rs, TxType.EXPENSE).firstOrNull()?.let {
+                out += sf(R.string.pt_top_category, arrayOf(it.label, Cell.Amount(it.amount).display(), String.format(Locale.US, "%.0f%%", it.share * 100)))
+            }
+            ReportEngine.byCategory(rs, TxType.INCOME).firstOrNull()?.let { out += sf(R.string.pt_top_income, arrayOf(it.label, Cell.Amount(it.amount).display())) }
+            val days = ReportEngine.byPeriod(rs, i.range, Granularity.DAY)
+            days.maxByOrNull { it.expense }?.takeIf { it.expense > 0 }?.let { out += sf(R.string.pt_busiest_day, arrayOf(DateRanges.formatDate(DateRanges.startOfDay(it.start)), Cell.Amount(it.expense).display())) }
+            if (sm.expense > 0) out += sf(R.string.pt_avg_daily, arrayOf(Cell.Amount(sm.avgDailyExpense).display()))
+            sm.largestExpense?.let { out += sf(R.string.pt_largest, arrayOf(Cell.Amount(it.amount).display(), it.title)) }
+            ReportEngine.byPaymentKind(rs, null).firstOrNull()?.let { out += sf(R.string.pt_payment_mode, arrayOf(kindName(it.key), Cell.Amount(it.amount).display())) }
+            if (sm.payables > 0) out += sf(R.string.pt_payables, arrayOf(Cell.Amount(sm.payables).display(), rs.count { it.type == TxType.EXPENSE && it.due > 0 }))
+            if (sm.receivables > 0) out += sf(R.string.pt_receivables, arrayOf(Cell.Amount(sm.receivables).display(), rs.count { it.type == TxType.INCOME && it.due > 0 }))
+            if (sm.gstInput > 0 || sm.gstOutput > 0) out += sf(R.string.pt_gst, arrayOf(Cell.Amount(sm.gstOutput).display(), Cell.Amount(sm.gstInput).display(), Cell.Amount(sm.gstOutput - sm.gstInput).display()))
+        }
+        if (!i.includePending) {
+            val pending = i.records.count { it.status == ApprovalStatus.PENDING_MANAGER || it.status == ApprovalStatus.PENDING_OWNER }
+            if (pending > 0) out += sf(R.string.pt_pending, arrayOf(pending))
+        }
+        return out
+    }
+
+    private fun chartFor(i: ReportInput, rs: List<TxRecord>): ReportChart? {
+        fun bars(g: Granularity): ReportChart {
+            val b = ReportEngine.byPeriod(rs, i.range, g)
+            return ReportChart.Bars(b.map { it.label }, b.map { it.income }, b.map { it.expense }, s(R.string.income), s(R.string.expense))
+        }
+        fun shares(groups: List<com.smartexpense.pro.domain.GroupTotal>) = ReportChart.Shares(groups.take(8).map { it.label to it.amount }).takeIf { it.items.isNotEmpty() }
+        return when (i.type) {
+            ReportType.DAILY -> bars(Granularity.DAY)
+            ReportType.WEEKLY -> bars(Granularity.WEEK)
+            ReportType.MONTHLY -> bars(Granularity.MONTH)
+            ReportType.YEARLY -> bars(Granularity.YEAR)
+            ReportType.TRANSACTIONS, ReportType.COMPARISON -> bars(DateRanges.autoGranularity(i.range))
+            ReportType.CATEGORY, ReportType.PROFIT_LOSS -> shares(ReportEngine.byCategory(rs, TxType.EXPENSE))
+            ReportType.SUBCATEGORY -> shares(ReportEngine.bySubcategory(rs, TxType.EXPENSE))
+            ReportType.PAYMENT_MODE -> shares(ReportEngine.byPaymentKind(rs, null).map { it.copy(label = kindName(it.key)) })
+            ReportType.SUPPLIER -> shares(ReportEngine.byParty(rs, PartyKind.SUPPLIER))
+            ReportType.CUSTOMER -> shares(ReportEngine.byParty(rs, PartyKind.CUSTOMER))
+            ReportType.EMPLOYEE -> shares(ReportEngine.byParty(rs, PartyKind.EMPLOYEE))
+            ReportType.CASH_FLOW, ReportType.BANK, ReportType.UPI -> {
+                val kinds = when (i.type) {
+                    ReportType.BANK -> setOf(PaymentKind.BANK, PaymentKind.CHEQUE, PaymentKind.CARD)
+                    ReportType.UPI -> setOf(PaymentKind.UPI, PaymentKind.WALLET)
+                    else -> null
+                }
+                val rows = ReportEngine.cashFlow(scopedPayments(i), i.range, DateRanges.autoGranularity(i.range), 0, kinds)
+                ReportChart.Bars(rows.map { it.label }, rows.map { it.inflow }, rows.map { it.outflow }, s(R.string.inflow), s(R.string.outflow))
+            }
+            ReportType.GST -> {
+                val g = ReportEngine.gstSummary(rs)
+                ReportChart.Bars(g.rows.map { Gst.label(it.rateBp) }, g.rows.map { it.outputGst }, g.rows.map { it.inputGst }, s(R.string.output_gst), s(R.string.input_gst))
+            }
+            ReportType.BUILDER -> shares(ReportEngine.custom(i.records, i.spec.copy(scope = i.scope, includePending = i.includePending))
+                .map { com.smartexpense.pro.domain.GroupTotal(it.key, it.label, it.value, it.count, 0.0, 0, 0) })
+        }
+    }
+
+    private fun scopedPayments(i: ReportInput) = i.payments.filter {
+        when (i.scope) { Scope.BUSINESS -> !it.isPersonal; Scope.PERSONAL -> it.isPersonal; Scope.ALL -> true }
+    }
+
+    private fun typeText(t: TxType) = s(if (t == TxType.EXPENSE) R.string.expense else R.string.income)
+
+    /** Every transaction (or payment, for cash reports) behind the report's figures. */
+    private fun detailsSection(i: ReportInput, rs: List<TxRecord>): ReportTable? {
+        val title = s(R.string.transactions_in_report)
+        if (i.type == ReportType.TRANSACTIONS) return null
+        if (i.type in setOf(ReportType.CASH_FLOW, ReportType.BANK, ReportType.UPI)) {
+            val kinds = when (i.type) {
+                ReportType.BANK -> setOf(PaymentKind.BANK, PaymentKind.CHEQUE, PaymentKind.CARD)
+                ReportType.UPI -> setOf(PaymentKind.UPI, PaymentKind.WALLET)
+                else -> null
+            }
+            val ps = scopedPayments(i).filter { it.date in i.range && (kinds == null || it.methodKind in kinds) }.sortedBy { it.date }
+            return ReportTable(
+                s(R.string.payments_in_report), "",
+                listOf(s(R.string.date), s(R.string.type), s(R.string.payment_method), s(R.string.payment_mode), s(R.string.inflow), s(R.string.outflow)),
+                ps.map {
+                    listOf(
+                        txt(DateRanges.formatDate(it.date)), txt(typeText(it.txType)), txt(it.methodName ?: ""), txt(it.methodKind?.let { k -> kindName(k.name) } ?: ""),
+                        amt(if (it.txType == TxType.INCOME) it.amount else 0), amt(if (it.txType == TxType.EXPENSE) it.amount else 0),
+                    )
+                },
+                totals = listOf(txt(s(R.string.total)), txt(""), txt(""), txt(""), amt(ps.filter { it.txType == TxType.INCOME }.sumOf { it.amount }), amt(ps.filter { it.txType == TxType.EXPENSE }.sumOf { it.amount })),
+            )
+        }
+        val filtered = when (i.type) {
+            ReportType.SUPPLIER -> rs.filter { it.partyKind == PartyKind.SUPPLIER }
+            ReportType.CUSTOMER -> rs.filter { it.partyKind == PartyKind.CUSTOMER }
+            ReportType.EMPLOYEE -> rs.filter { it.partyKind == PartyKind.EMPLOYEE }
+            ReportType.GST -> rs.filter { it.gstRateBp > 0 }
+            ReportType.SUBCATEGORY -> rs.filter { it.type == TxType.EXPENSE }
+            else -> rs
+        }.sortedBy { it.date }
+        return ReportTable(
+            title, "",
+            listOf(s(R.string.date), s(R.string.title_field), s(R.string.category), s(R.string.type), s(R.string.payment_method), s(R.string.party), s(R.string.gst_rate), s(R.string.taxable_value), s(R.string.gst_amount), s(R.string.amount), s(R.string.paid), s(R.string.due)),
+            filtered.map {
+                listOf(
+                    txt(DateRanges.formatDate(it.date)), txt(it.title), txt(listOfNotNull(it.categoryName, it.subcategoryName).joinToString(" › ")),
+                    txt(typeText(it.type)), txt(it.paymentMethodName ?: ""), txt(it.partyName ?: ""),
+                    txt(if (it.gstRateBp > 0) Gst.label(it.gstRateBp) else ""), amt(it.taxableAmount), amt(it.gstAmount), amt(it.amount),
+                    amt(minOf(it.paidAmount, it.amount)), amt(it.due),
+                )
+            },
+            totals = listOf(txt(s(R.string.total)), txt("${filtered.size}"), txt(""), txt(""), txt(""), txt(""), txt(""),
+                amt(filtered.sumOf { it.taxableAmount }), amt(filtered.sumOf { it.gstAmount }), amt(filtered.sumOf { it.amount }),
+                amt(filtered.sumOf { minOf(it.paidAmount, it.amount) }), amt(filtered.sumOf { it.due })),
+        )
+    }
+
+    fun buildBase(i: ReportInput): ReportTable {
         val counted = ReportEngine.filter(i.records, i.scope, i.includePending)
         val subtitle = DateRanges.formatDate(i.range.start) + " – " + DateRanges.formatDate(i.range.end) +
             " · " + s(scopeRes(i.scope)) + if (i.includePending) " · " + s(R.string.incl_pending) else ""
