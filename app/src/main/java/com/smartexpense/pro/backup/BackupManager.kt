@@ -115,6 +115,15 @@ class BackupManager @Inject constructor(
 ) {
     suspend fun createBackup(target: Uri, password: CharArray): BackupInfo = withContext(Dispatchers.IO) {
         session.require(Permission.BACKUP_RESTORE)
+        writeBackup(target, password)
+    }
+
+    /**
+     * Writes a full encrypted backup to [target] (a file the user chose, e.g. on Google Drive).
+     * Used by the automatic Drive backup, which runs whoever is signed in: it only ever writes the
+     * encrypted file to the destination the Owner/Admin connected.
+     */
+    suspend fun writeBackup(target: Uri, password: CharArray): BackupInfo = withContext(Dispatchers.IO) {
         require(password.size >= 8) { "Password must be at least 8 characters" }
         val atts = db.attachmentDao().all()
         val payload = BackupPayload(
@@ -148,6 +157,19 @@ class BackupManager @Inject constructor(
      */
     suspend fun restore(source: Uri, password: CharArray): BackupInfo = withContext(Dispatchers.IO) {
         session.require(Permission.BACKUP_RESTORE)
+        doRestore(source, password)
+    }
+
+    /**
+     * Restore on a brand-new install (setup screen). Allowed only while the app holds no users at
+     * all, so it can never overwrite existing data without an Owner/Admin signed in.
+     */
+    suspend fun restoreFirstRun(source: Uri, password: CharArray): BackupInfo = withContext(Dispatchers.IO) {
+        if (db.userDao().count() > 0) throw SecurityException("Restore on setup is only allowed before any account exists")
+        doRestore(source, password)
+    }
+
+    private suspend fun doRestore(source: Uri, password: CharArray): BackupInfo {
         val (p, files) = BackupCodec.unpack(CryptoBox.decrypt(readAll(source), password))
         // Write new encrypted attachment files first, keyed by their backup name
         val renamed = files.mapValues { (_, bytes) -> attachments.writeEncrypted(bytes) }
@@ -176,7 +198,7 @@ class BackupManager @Inject constructor(
         java.io.File(context.filesDir, "attachments").listFiles()?.forEach { if (it.name !in keep) it.delete() }
         if (p.businessName.isNotBlank()) settings.setBusinessName(p.businessName)
         audit.log("RESTORE", "database", null, "Restored backup from ${p.createdAt}")
-        BackupInfo(p.transactions.size, renamed.size, p.users.size, p.createdAt)
+        return BackupInfo(p.transactions.size, renamed.size, p.users.size, p.createdAt)
     }
 
     private fun readAll(uri: Uri): ByteArray =

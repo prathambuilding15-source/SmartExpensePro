@@ -1,5 +1,28 @@
 # key | English | Hindi | Gujarati
 T = r"""
+drive_backup|Google Drive backup|Google Drive बैकअप|Google Drive બેકઅપ
+drive_intro|Save an encrypted copy of all data (every user, entry and receipt) to your Google Drive. Restore it on any phone to get everything back. The app stays offline: the Google Drive app on this phone uploads the file with your Gmail account.|सारे डेटा (हर उपयोगकर्ता, प्रविष्टि और रसीद) की एन्क्रिप्टेड कॉपी अपने Google Drive में सहेजें। किसी भी फ़ोन पर रिस्टोर करके सब कुछ वापस पाएँ। ऐप ऑफ़लाइन ही रहता है: इस फ़ोन का Google Drive ऐप आपके Gmail खाते से फ़ाइल अपलोड करता है।|બધા ડેટા (દરેક વપરાશકર્તા, એન્ટ્રી અને રસીદ) ની એન્ક્રિપ્ટેડ નકલ તમારા Google Drive માં સાચવો. કોઈપણ ફોન પર રિસ્ટોર કરીને બધું પાછું મેળવો. એપ ઑફલાઇન જ રહે છે: આ ફોનની Google Drive એપ તમારા Gmail ખાતાથી ફાઇલ અપલોડ કરે છે.
+drive_connect|Connect Google Drive|Google Drive जोड़ें|Google Drive જોડો
+drive_how|Next: tap the menu (☰), choose Drive with your Gmail account, pick a folder and tap Save.|अगला: मेनू (☰) दबाएँ, अपने Gmail खाते वाला Drive चुनें, फ़ोल्डर चुनें और Save दबाएँ।|આગળ: મેનુ (☰) દબાવો, તમારા Gmail ખાતાવાળું Drive પસંદ કરો, ફોલ્ડર પસંદ કરો અને Save દબાવો.
+drive_choose_location|Choose Drive folder|Drive फ़ोल्डर चुनें|Drive ફોલ્ડર પસંદ કરો
+drive_connected_to|Saving to: %1$s|यहाँ सहेजा जा रहा है: %1$s|અહીં સાચવાય છે: %1$s
+drive_last_backup|Last backup: %1$s|अंतिम बैकअप: %1$s|છેલ્લો બેકઅપ: %1$s
+drive_never|Not backed up yet|अभी बैकअप नहीं हुआ|હજુ બેકઅપ થયો નથી
+drive_not_connected|Not connected|जुड़ा नहीं है|જોડાયેલ નથી
+drive_backup_failed|Last backup failed. Tap Back up now.|अंतिम बैकअप विफल। अभी बैकअप करें दबाएँ।|છેલ્લો બેકઅપ નિષ્ફળ. હમણાં બેકઅપ લો દબાવો.
+drive_permission_lost|Google Drive access was removed. Connect again.|Google Drive की अनुमति हट गई। फिर से जोड़ें।|Google Drive ની પરવાનગી દૂર થઈ. ફરી જોડો.
+drive_backup_now|Back up now|अभी बैकअप करें|હમણાં બેકઅપ લો
+drive_restore|Restore from Google Drive|Google Drive से रिस्टोर करें|Google Drive માંથી રિસ્ટોર કરો
+drive_disconnect|Disconnect Google Drive|Google Drive हटाएँ|Google Drive દૂર કરો
+drive_auto_note|Backs up automatically whenever you leave the app (at most every 10 minutes).|ऐप छोड़ते ही अपने आप बैकअप होता है (अधिकतम हर 10 मिनट में)।|એપ છોડતાં જ આપમેળે બેકઅપ થાય છે (વધુમાં વધુ દર 10 મિનિટે).
+drive_set_password|Set a backup password|बैकअप पासवर्ड सेट करें|બેકઅપ પાસવર્ડ સેટ કરો
+drive_password_hint|This password locks your backup on Google Drive. You will need it to restore on a new phone. It cannot be recovered if forgotten, so write it down safely.|यह पासवर्ड Google Drive पर आपके बैकअप को लॉक करता है। नए फ़ोन पर रिस्टोर के लिए इसकी ज़रूरत होगी। भूलने पर यह वापस नहीं मिलेगा, इसलिए सुरक्षित लिख लें।|આ પાસવર્ડ Google Drive પર તમારા બેકઅપને લૉક કરે છે. નવા ફોન પર રિસ્ટોર માટે તેની જરૂર પડશે. ભૂલી જશો તો પાછો નહીં મળે, તેથી સુરક્ષિત લખી રાખો.
+confirm_password|Confirm password|पासवर्ड की पुष्टि करें|પાસવર્ડની પુષ્ટિ કરો
+err_password_mismatch|Passwords do not match|पासवर्ड मेल नहीं खाते|પાસવર્ડ મેળ ખાતા નથી
+msg_drive_connected|Google Drive connected and first backup saved|Google Drive जुड़ गया और पहला बैकअप सहेजा गया|Google Drive જોડાયું અને પહેલો બેકઅપ સચવાયો
+msg_drive_backup_ok|Backup saved to Google Drive|बैकअप Google Drive में सहेजा गया|બેકઅપ Google Drive માં સચવાયો
+setup_restore|Restore from Google Drive backup|Google Drive बैकअप से रिस्टोर करें|Google Drive બેકઅપમાંથી રિસ્ટોર કરો
+setup_restore_hint|Already using SMART EXPENSE PRO on another phone? Restore your Google Drive backup to get all users and data back, then sign in with your PIN.|क्या आप दूसरे फ़ोन पर SMART EXPENSE PRO इस्तेमाल करते हैं? सभी उपयोगकर्ता और डेटा वापस पाने के लिए Google Drive बैकअप रिस्टोर करें, फिर अपने PIN से साइन इन करें।|બીજા ફોન પર SMART EXPENSE PRO વાપરો છો? બધા વપરાશકર્તા અને ડેટા પાછા મેળવવા Google Drive બેકઅપ રિસ્ટોર કરો, પછી તમારા PIN થી સાઇન ઇન કરો.
 key_points|Key points|मुख्य बातें|મુખ્ય મુદ્દા
 summary|Summary|सारांश|સારાંશ
 report_contents|Report contents|रिपोर्ट की सामग्री|રિપોર્ટની સામગ્રી

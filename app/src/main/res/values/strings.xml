@@ -67,6 +67,7 @@
     <string name="closing_balance">Closing balance</string>
     <string name="color">Color</string>
     <string name="comment_optional">Comment (optional)</string>
+    <string name="confirm_password">Confirm password</string>
     <string name="confirm_pin">Confirm PIN</string>
     <string name="confirm_restore">Replace all data?</string>
     <string name="confirm_restore_msg">Backup from %1$s contains %2$d transactions, %3$d users and %4$d receipts. All current data on this device will be replaced. Continue?</string>
@@ -90,6 +91,23 @@
     <string name="delete_master_msg">Delete %1$s? If it is used by existing records it will be archived instead.</string>
     <string name="details">Details</string>
     <string name="details_optional">Details (optional)</string>
+    <string name="drive_auto_note">Backs up automatically whenever you leave the app (at most every 10 minutes).</string>
+    <string name="drive_backup">Google Drive backup</string>
+    <string name="drive_backup_failed">Last backup failed. Tap Back up now.</string>
+    <string name="drive_backup_now">Back up now</string>
+    <string name="drive_choose_location">Choose Drive folder</string>
+    <string name="drive_connect">Connect Google Drive</string>
+    <string name="drive_connected_to">Saving to: %1$s</string>
+    <string name="drive_disconnect">Disconnect Google Drive</string>
+    <string name="drive_how">Next: tap the menu (☰), choose Drive with your Gmail account, pick a folder and tap Save.</string>
+    <string name="drive_intro">Save an encrypted copy of all data (every user, entry and receipt) to your Google Drive. Restore it on any phone to get everything back. The app stays offline: the Google Drive app on this phone uploads the file with your Gmail account.</string>
+    <string name="drive_last_backup">Last backup: %1$s</string>
+    <string name="drive_never">Not backed up yet</string>
+    <string name="drive_not_connected">Not connected</string>
+    <string name="drive_password_hint">This password locks your backup on Google Drive. You will need it to restore on a new phone. It cannot be recovered if forgotten, so write it down safely.</string>
+    <string name="drive_permission_lost">Google Drive access was removed. Connect again.</string>
+    <string name="drive_restore">Restore from Google Drive</string>
+    <string name="drive_set_password">Set a backup password</string>
     <string name="due">Due</string>
     <string name="duplicate">Duplicate</string>
     <string name="edit">Edit</string>
@@ -105,6 +123,7 @@
     <string name="err_invalid_backup">This is not a valid SMART EXPENSE PRO backup.</string>
     <string name="err_locked_until">Too many wrong attempts. Locked until %1$s.</string>
     <string name="err_open_attachment">Could not open this receipt.</string>
+    <string name="err_password_mismatch">Passwords do not match</string>
     <string name="err_password_short">Password must be at least 8 characters.</string>
     <string name="err_permission">Your role does not allow this action.</string>
     <string name="err_pin_mismatch">PINs do not match.</string>
@@ -194,6 +213,8 @@
     <string name="msg_backup_done">Backup saved: %1$d transactions, %2$d receipts</string>
     <string name="msg_deleted">Deleted</string>
     <string name="msg_deleted_forever">Deleted permanently</string>
+    <string name="msg_drive_backup_ok">Backup saved to Google Drive</string>
+    <string name="msg_drive_connected">Google Drive connected and first backup saved</string>
     <string name="msg_duplicated">Copy created</string>
     <string name="msg_exported">Report exported</string>
     <string name="msg_moved_to_trash">Moved to trash</string>
@@ -430,6 +451,8 @@
     <string name="seed_water">Water</string>
     <string name="settings">Settings</string>
     <string name="settled">Settled</string>
+    <string name="setup_restore">Restore from Google Drive backup</string>
+    <string name="setup_restore_hint">Already using SMART EXPENSE PRO on another phone? Restore your Google Drive backup to get all users and data back, then sign in with your PIN.</string>
     <string name="setup_subtitle">Set up your business. Everything stays on this device.</string>
     <string name="share">Share</string>
     <string name="share_report">Share</string>

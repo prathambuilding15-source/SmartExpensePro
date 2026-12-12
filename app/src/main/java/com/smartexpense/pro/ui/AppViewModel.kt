@@ -21,6 +21,7 @@ class AppViewModel @Inject constructor(
     private val settings: SettingsStore,
     private val attachments: AttachmentStore,
     security: com.smartexpense.pro.data.security.SecurityChecker,
+    private val drive: com.smartexpense.pro.backup.DriveBackupService,
     @dagger.hilt.android.qualifiers.ApplicationContext private val appContext: android.content.Context,
     val messengerRef: Messenger,
 ) : BaseViewModel(messengerRef) {
@@ -44,6 +45,8 @@ class AppViewModel @Inject constructor(
     fun onBackground() {
         backgroundedAt = System.currentTimeMillis()
         attachments.clearShareCache()
+        // Automatic Google Drive backup (only after someone has signed in this session)
+        if (session.user.value != null) drive.onAppBackground()
     }
 
     /** Auto-lock: signs out when the app returns after the configured idle time. */

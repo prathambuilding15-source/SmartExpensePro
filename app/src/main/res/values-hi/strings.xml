@@ -66,6 +66,7 @@
     <string name="closing_balance">अंतिम शेष</string>
     <string name="color">रंग</string>
     <string name="comment_optional">टिप्पणी (वैकल्पिक)</string>
+    <string name="confirm_password">पासवर्ड की पुष्टि करें</string>
     <string name="confirm_pin">PIN की पुष्टि करें</string>
     <string name="confirm_restore">सारा डेटा बदलें?</string>
     <string name="confirm_restore_msg">%1$s के बैकअप में %2$d लेन-देन, %3$d उपयोगकर्ता और %4$d रसीदें हैं। इस डिवाइस का मौजूदा सारा डेटा बदल जाएगा। जारी रखें?</string>
@@ -89,6 +90,23 @@
     <string name="delete_master_msg">%1$s हटाएँ? यदि यह मौजूदा रिकॉर्ड में उपयोग हुआ है तो इसे संग्रहित किया जाएगा।</string>
     <string name="details">विवरण</string>
     <string name="details_optional">विवरण (वैकल्पिक)</string>
+    <string name="drive_auto_note">ऐप छोड़ते ही अपने आप बैकअप होता है (अधिकतम हर 10 मिनट में)।</string>
+    <string name="drive_backup">Google Drive बैकअप</string>
+    <string name="drive_backup_failed">अंतिम बैकअप विफल। अभी बैकअप करें दबाएँ।</string>
+    <string name="drive_backup_now">अभी बैकअप करें</string>
+    <string name="drive_choose_location">Drive फ़ोल्डर चुनें</string>
+    <string name="drive_connect">Google Drive जोड़ें</string>
+    <string name="drive_connected_to">यहाँ सहेजा जा रहा है: %1$s</string>
+    <string name="drive_disconnect">Google Drive हटाएँ</string>
+    <string name="drive_how">अगला: मेनू (☰) दबाएँ, अपने Gmail खाते वाला Drive चुनें, फ़ोल्डर चुनें और Save दबाएँ।</string>
+    <string name="drive_intro">सारे डेटा (हर उपयोगकर्ता, प्रविष्टि और रसीद) की एन्क्रिप्टेड कॉपी अपने Google Drive में सहेजें। किसी भी फ़ोन पर रिस्टोर करके सब कुछ वापस पाएँ। ऐप ऑफ़लाइन ही रहता है: इस फ़ोन का Google Drive ऐप आपके Gmail खाते से फ़ाइल अपलोड करता है।</string>
+    <string name="drive_last_backup">अंतिम बैकअप: %1$s</string>
+    <string name="drive_never">अभी बैकअप नहीं हुआ</string>
+    <string name="drive_not_connected">जुड़ा नहीं है</string>
+    <string name="drive_password_hint">यह पासवर्ड Google Drive पर आपके बैकअप को लॉक करता है। नए फ़ोन पर रिस्टोर के लिए इसकी ज़रूरत होगी। भूलने पर यह वापस नहीं मिलेगा, इसलिए सुरक्षित लिख लें।</string>
+    <string name="drive_permission_lost">Google Drive की अनुमति हट गई। फिर से जोड़ें।</string>
+    <string name="drive_restore">Google Drive से रिस्टोर करें</string>
+    <string name="drive_set_password">बैकअप पासवर्ड सेट करें</string>
     <string name="due">बकाया</string>
     <string name="duplicate">प्रतिलिपि बनाएँ</string>
     <string name="edit">संपादित करें</string>
@@ -104,6 +122,7 @@
     <string name="err_invalid_backup">यह मान्य SMART EXPENSE PRO बैकअप नहीं है।</string>
     <string name="err_locked_until">बहुत अधिक गलत प्रयास। %1$s तक लॉक।</string>
     <string name="err_open_attachment">यह रसीद नहीं खुल सकी।</string>
+    <string name="err_password_mismatch">पासवर्ड मेल नहीं खाते</string>
     <string name="err_password_short">पासवर्ड कम से कम 8 अक्षरों का होना चाहिए।</string>
     <string name="err_permission">आपकी भूमिका इस कार्य की अनुमति नहीं देती।</string>
     <string name="err_pin_mismatch">PIN मेल नहीं खाते।</string>
@@ -193,6 +212,8 @@
     <string name="msg_backup_done">बैकअप सहेजा गया: %1$d लेन-देन, %2$d रसीदें</string>
     <string name="msg_deleted">हटाया गया</string>
     <string name="msg_deleted_forever">स्थायी रूप से हटाया गया</string>
+    <string name="msg_drive_backup_ok">बैकअप Google Drive में सहेजा गया</string>
+    <string name="msg_drive_connected">Google Drive जुड़ गया और पहला बैकअप सहेजा गया</string>
     <string name="msg_duplicated">प्रतिलिपि बनाई गई</string>
     <string name="msg_exported">रिपोर्ट निर्यात की गई</string>
     <string name="msg_moved_to_trash">ट्रैश में भेजा गया</string>
@@ -429,6 +450,8 @@
     <string name="seed_water">पानी</string>
     <string name="settings">सेटिंग्स</string>
     <string name="settled">निपटाया गया</string>
+    <string name="setup_restore">Google Drive बैकअप से रिस्टोर करें</string>
+    <string name="setup_restore_hint">क्या आप दूसरे फ़ोन पर SMART EXPENSE PRO इस्तेमाल करते हैं? सभी उपयोगकर्ता और डेटा वापस पाने के लिए Google Drive बैकअप रिस्टोर करें, फिर अपने PIN से साइन इन करें।</string>
     <string name="setup_subtitle">अपना व्यवसाय सेट करें। सब कुछ इसी डिवाइस पर रहता है।</string>
     <string name="share">हिस्सा</string>
     <string name="share_report">शेयर</string>

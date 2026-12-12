@@ -5,6 +5,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -183,9 +187,25 @@ class SettingsViewModel @Inject constructor(
     private val backup: BackupManager,
     private val session: SessionManager,
     security: com.smartexpense.pro.data.security.SecurityChecker,
+    private val drive: com.smartexpense.pro.backup.DriveBackupService,
     messenger: Messenger,
 ) : BaseViewModel(messenger) {
     val securityReport = security.run()
+    val driveStatus: StateFlow<com.smartexpense.pro.backup.DriveStatus> = drive.status
+
+    fun connectDrive(uri: Uri, password: String) {
+        if (password.length < 8) { messenger.error(R.string.err_password_short); return }
+        launchSafe {
+            session.require(Permission.BACKUP_RESTORE)
+            drive.connect(uri, password.toCharArray())
+                .onSuccess { messenger.info(R.string.msg_drive_connected) }
+                .onFailure { messenger.error(it) }
+        }
+    }
+    fun driveBackupNow() = launchSafe {
+        drive.backupNow().onSuccess { messenger.info(R.string.msg_drive_backup_ok) }.onFailure { messenger.error(it) }
+    }
+    fun disconnectDrive() = launchSafe { session.require(Permission.BACKUP_RESTORE); drive.disconnect() }
     val theme: StateFlow<ThemeMode> = settings.themeMode.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ThemeMode.SYSTEM)
     val autoLock: StateFlow<Int> = settings.autoLockMinutes.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 2)
     val businessName: StateFlow<String> = settings.businessName.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "")
@@ -261,6 +281,13 @@ fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = hiltViewModel()) 
     var password by remember { mutableStateOf("") }
     var editBusiness by remember { mutableStateOf(false) }
 
+    val drive by vm.driveStatus.collectAsStateWithLifecycle()
+    var drivePasswordDialog by remember { mutableStateOf(false) }
+    var drivePassword by remember { mutableStateOf("") }
+    val driveCreate = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        if (uri != null) vm.connectDrive(uri, drivePassword)
+        drivePassword = ""
+    }
     val createDoc = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         if (uri != null) { pendingUri = uri; password = ""; passwordFor = "backup" }
     }
@@ -306,6 +333,14 @@ fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = hiltViewModel()) 
                     modifier = Modifier.padding(Spacing.lg))
 
                 if (vm.canBackup) {
+                    Header(stringResource(R.string.drive_backup))
+                    DriveCard(
+                        status = drive,
+                        onConnect = { drivePasswordDialog = true },
+                        onBackupNow = vm::driveBackupNow,
+                        onRestore = { openDoc.launch(arrayOf("*/*")) },
+                        onDisconnect = vm::disconnectDrive,
+                    )
                     Header(stringResource(R.string.backup_restore))
                     Text(stringResource(R.string.backup_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = Spacing.lg))
@@ -329,6 +364,32 @@ fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = hiltViewModel()) 
                     modifier = Modifier.padding(horizontal = Spacing.lg))
             }
         }
+    }
+
+    if (drivePasswordDialog) {
+        var pw by remember { mutableStateOf("") }
+        var confirm by remember { mutableStateOf("") }
+        val mismatch = confirm.isNotEmpty() && pw != confirm
+        AlertDialog(
+            onDismissRequest = { drivePasswordDialog = false },
+            title = { Text(stringResource(R.string.drive_set_password)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    Text(stringResource(R.string.drive_password_hint), style = MaterialTheme.typography.bodySmall)
+                    PasswordField(pw, { pw = it }, stringResource(R.string.backup_password))
+                    PasswordField(confirm, { confirm = it }, stringResource(R.string.confirm_password), error = if (mismatch) stringResource(R.string.err_password_mismatch) else null)
+                    Text(stringResource(R.string.drive_how), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = pw.length >= 8 && pw == confirm, onClick = {
+                    drivePassword = pw
+                    drivePasswordDialog = false
+                    driveCreate.launch("SmartExpensePro_backup.sepbak")
+                }) { Text(stringResource(R.string.drive_choose_location)) }
+            },
+            dismissButton = { TextButton(onClick = { drivePasswordDialog = false }) { Text(stringResource(R.string.cancel)) } },
+        )
     }
 
     if (showPin) ChangePinDialog(onDismiss = { showPin = false }) { o, n, c -> vm.changePin(o, n, c) { showPin = false } }
@@ -421,6 +482,64 @@ private fun ProtectionList(report: com.smartexpense.pro.data.security.SecurityRe
                 Icon(Icons.Rounded.Shield, contentDescription = null, tint = color, modifier = Modifier.padding(end = Spacing.md))
                 Text(stringResource(names.getValue(check)), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                 Text(label, style = MaterialTheme.typography.labelLarge, color = color)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DriveCard(
+    status: com.smartexpense.pro.backup.DriveStatus,
+    onConnect: () -> Unit,
+    onBackupNow: () -> Unit,
+    onRestore: () -> Unit,
+    onDisconnect: () -> Unit,
+) {
+    androidx.compose.material3.Card(
+        colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shape = MaterialTheme.shapes.large,
+        modifier = Modifier.padding(horizontal = Spacing.lg).fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                com.smartexpense.pro.ui.components.IconBadge(
+                    Icons.Rounded.CloudUpload,
+                    tint = if (status.connected) com.smartexpense.pro.ui.theme.AppTheme.finance.income else MaterialTheme.colorScheme.primary,
+                    container = MaterialTheme.colorScheme.primaryContainer,
+                )
+                Spacer(Modifier.width(Spacing.md))
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.drive_backup), style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        when {
+                            status.running -> stringResource(R.string.working)
+                            status.permissionLost -> stringResource(R.string.drive_permission_lost)
+                            !status.connected -> stringResource(R.string.drive_not_connected)
+                            !status.lastOk -> stringResource(R.string.drive_backup_failed)
+                            status.lastBackupAt == 0L -> stringResource(R.string.drive_never)
+                            else -> stringResource(R.string.drive_last_backup, DateRanges.formatDateTime(status.lastBackupAt))
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (status.permissionLost || !status.lastOk) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            if (status.connected) {
+                Text(stringResource(R.string.drive_connected_to, status.fileName ?: "—"), style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.drive_auto_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    androidx.compose.material3.Button(onClick = onBackupNow, enabled = !status.running, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.drive_backup_now)) }
+                    OutlinedButton(onClick = onRestore, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.drive_restore)) }
+                }
+                TextButton(onClick = onDisconnect) { Text(stringResource(R.string.drive_disconnect), color = MaterialTheme.colorScheme.error) }
+                if (status.permissionLost) OutlinedButton(onClick = onConnect, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.drive_connect)) }
+            } else {
+                Text(stringResource(R.string.drive_intro), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                androidx.compose.material3.Button(onClick = onConnect, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+                    Icon(Icons.Rounded.CloudUpload, contentDescription = null); Spacer(Modifier.width(Spacing.sm)); Text(stringResource(R.string.drive_connect))
+                }
+                OutlinedButton(onClick = onRestore, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.drive_restore)) }
             }
         }
     }

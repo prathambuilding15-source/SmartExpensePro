@@ -66,6 +66,7 @@
     <string name="closing_balance">અંતિમ બાકી</string>
     <string name="color">રંગ</string>
     <string name="comment_optional">ટિપ્પણી (વૈકલ્પિક)</string>
+    <string name="confirm_password">પાસવર્ડની પુષ્ટિ કરો</string>
     <string name="confirm_pin">PIN ની પુષ્ટિ કરો</string>
     <string name="confirm_restore">બધો ડેટા બદલશો?</string>
     <string name="confirm_restore_msg">%1$s ના બેકઅપમાં %2$d વ્યવહારો, %3$d વપરાશકર્તાઓ અને %4$d રસીદો છે. આ ઉપકરણનો હાલનો બધો ડેટા બદલાઈ જશે. ચાલુ રાખશો?</string>
@@ -89,6 +90,23 @@
     <string name="delete_master_msg">%1$s કાઢી નાખશો? જો તે હાલના રેકોર્ડમાં વપરાયું હોય તો આર્કાઇવ થશે.</string>
     <string name="details">વિગતો</string>
     <string name="details_optional">વિગતો (વૈકલ્પિક)</string>
+    <string name="drive_auto_note">એપ છોડતાં જ આપમેળે બેકઅપ થાય છે (વધુમાં વધુ દર 10 મિનિટે).</string>
+    <string name="drive_backup">Google Drive બેકઅપ</string>
+    <string name="drive_backup_failed">છેલ્લો બેકઅપ નિષ્ફળ. હમણાં બેકઅપ લો દબાવો.</string>
+    <string name="drive_backup_now">હમણાં બેકઅપ લો</string>
+    <string name="drive_choose_location">Drive ફોલ્ડર પસંદ કરો</string>
+    <string name="drive_connect">Google Drive જોડો</string>
+    <string name="drive_connected_to">અહીં સાચવાય છે: %1$s</string>
+    <string name="drive_disconnect">Google Drive દૂર કરો</string>
+    <string name="drive_how">આગળ: મેનુ (☰) દબાવો, તમારા Gmail ખાતાવાળું Drive પસંદ કરો, ફોલ્ડર પસંદ કરો અને Save દબાવો.</string>
+    <string name="drive_intro">બધા ડેટા (દરેક વપરાશકર્તા, એન્ટ્રી અને રસીદ) ની એન્ક્રિપ્ટેડ નકલ તમારા Google Drive માં સાચવો. કોઈપણ ફોન પર રિસ્ટોર કરીને બધું પાછું મેળવો. એપ ઑફલાઇન જ રહે છે: આ ફોનની Google Drive એપ તમારા Gmail ખાતાથી ફાઇલ અપલોડ કરે છે.</string>
+    <string name="drive_last_backup">છેલ્લો બેકઅપ: %1$s</string>
+    <string name="drive_never">હજુ બેકઅપ થયો નથી</string>
+    <string name="drive_not_connected">જોડાયેલ નથી</string>
+    <string name="drive_password_hint">આ પાસવર્ડ Google Drive પર તમારા બેકઅપને લૉક કરે છે. નવા ફોન પર રિસ્ટોર માટે તેની જરૂર પડશે. ભૂલી જશો તો પાછો નહીં મળે, તેથી સુરક્ષિત લખી રાખો.</string>
+    <string name="drive_permission_lost">Google Drive ની પરવાનગી દૂર થઈ. ફરી જોડો.</string>
+    <string name="drive_restore">Google Drive માંથી રિસ્ટોર કરો</string>
+    <string name="drive_set_password">બેકઅપ પાસવર્ડ સેટ કરો</string>
     <string name="due">બાકી</string>
     <string name="duplicate">નકલ કરો</string>
     <string name="edit">ફેરફાર કરો</string>
@@ -104,6 +122,7 @@
     <string name="err_invalid_backup">આ માન્ય SMART EXPENSE PRO બેકઅપ નથી.</string>
     <string name="err_locked_until">ઘણા ખોટા પ્રયાસો. %1$s સુધી લૉક.</string>
     <string name="err_open_attachment">આ રસીદ ખોલી શકાઈ નહીં.</string>
+    <string name="err_password_mismatch">પાસવર્ડ મેળ ખાતા નથી</string>
     <string name="err_password_short">પાસવર્ડ ઓછામાં ઓછો 8 અક્ષરનો હોવો જોઈએ.</string>
     <string name="err_permission">તમારી ભૂમિકા આ ક્રિયાની મંજૂરી આપતી નથી.</string>
     <string name="err_pin_mismatch">PIN મેળ ખાતા નથી.</string>
@@ -193,6 +212,8 @@
     <string name="msg_backup_done">બેકઅપ સાચવ્યો: %1$d વ્યવહારો, %2$d રસીદો</string>
     <string name="msg_deleted">કાઢી નાખ્યું</string>
     <string name="msg_deleted_forever">કાયમ માટે કાઢી નાખ્યું</string>
+    <string name="msg_drive_backup_ok">બેકઅપ Google Drive માં સચવાયો</string>
+    <string name="msg_drive_connected">Google Drive જોડાયું અને પહેલો બેકઅપ સચવાયો</string>
     <string name="msg_duplicated">નકલ બનાવી</string>
     <string name="msg_exported">રિપોર્ટ નિકાસ થયો</string>
     <string name="msg_moved_to_trash">ટ્રેશમાં મોકલ્યું</string>
@@ -429,6 +450,8 @@
     <string name="seed_water">પાણી</string>
     <string name="settings">સેટિંગ્સ</string>
     <string name="settled">પતાવ્યું</string>
+    <string name="setup_restore">Google Drive બેકઅપમાંથી રિસ્ટોર કરો</string>
+    <string name="setup_restore_hint">બીજા ફોન પર SMART EXPENSE PRO વાપરો છો? બધા વપરાશકર્તા અને ડેટા પાછા મેળવવા Google Drive બેકઅપ રિસ્ટોર કરો, પછી તમારા PIN થી સાઇન ઇન કરો.</string>
     <string name="setup_subtitle">તમારો વ્યવસાય સેટ કરો. બધું આ જ ઉપકરણ પર રહે છે.</string>
     <string name="share">ભાગ</string>
     <string name="share_report">શેર</string>

@@ -180,7 +180,7 @@ private fun AppNavHost(nav: NavHostController, appVm: AppViewModel) {
                 onLogin = { nav.navigate(Routes.LOGIN) { popUpTo(0) { inclusive = true } } },
             )
         }
-        composable(Routes.SETUP) { SetupScreen(onDone = toMain) }
+        composable(Routes.SETUP) { SetupScreen(onDone = toMain, onRestored = { nav.navigate(Routes.LOGIN) { popUpTo(0) { inclusive = true } } }) }
         composable(Routes.LOGIN) { LoginScreen(onLoggedIn = toMain) }
 
         composable(Routes.DASHBOARD) { DashboardScreen(navigate = go) }

@@ -32,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -78,8 +79,20 @@ import javax.inject.Inject
 class AuthViewModel @Inject constructor(
     private val auth: AuthService,
     private val recurring: RecurringService,
+    private val backup: com.smartexpense.pro.backup.BackupManager,
     messenger: Messenger,
 ) : BaseViewModel(messenger) {
+
+    /** New phone: bring back every user and all data from a Google Drive (or any) backup file. */
+    fun restoreFirstRun(uri: android.net.Uri, password: String, onDone: () -> Unit) {
+        _busy.value = true
+        launchSafe(onError = { _busy.value = false }) {
+            val info = backup.restoreFirstRun(uri, password.toCharArray())
+            _busy.value = false
+            messenger.info(R.string.msg_restore_done, info.transactions)
+            onDone()
+        }
+    }
 
     val users: StateFlow<List<UserEntity>?> = auth.observeActiveUsers().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
@@ -156,7 +169,7 @@ private fun BrandHeader(subtitle: String) {
 }
 
 @Composable
-fun SetupScreen(onDone: () -> Unit, vm: AuthViewModel = hiltViewModel()) {
+fun SetupScreen(onDone: () -> Unit, onRestored: () -> Unit = {}, vm: AuthViewModel = hiltViewModel()) {
     var business by rememberSaveable { mutableStateOf("") }
     var name by rememberSaveable { mutableStateOf("") }
     var username by rememberSaveable { mutableStateOf("") }
@@ -164,12 +177,29 @@ fun SetupScreen(onDone: () -> Unit, vm: AuthViewModel = hiltViewModel()) {
     var confirm by rememberSaveable { mutableStateOf("") }
     val errorRes by vm.errorRes.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
+    var restoreUri by remember { mutableStateOf<android.net.Uri?>(null) }
+    var restorePw by remember { mutableStateOf("") }
+    val openBackup = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) { restoreUri = uri; restorePw = "" }
+    }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.xl),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         BrandHeader(stringResource(R.string.setup_subtitle))
+        // Returning user on a new phone: restore everything from Google Drive first
+        androidx.compose.material3.Card(
+            colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+            shape = MaterialTheme.shapes.large,
+        ) {
+            Column(Modifier.padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                Text(stringResource(R.string.setup_restore_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                androidx.compose.material3.OutlinedButton(onClick = { openBackup.launch(arrayOf("*/*")) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.setup_restore))
+                }
+            }
+        }
         LanguagePicker()
         OutlinedTextField(business, { business = it }, label = { Text(stringResource(R.string.business_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.owner_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -180,6 +210,26 @@ fun SetupScreen(onDone: () -> Unit, vm: AuthViewModel = hiltViewModel()) {
             Text(stringResource(it), color = MaterialTheme.colorScheme.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         }
         Text(stringResource(R.string.offline_promise), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        restoreUri?.let { uri ->
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { restoreUri = null },
+                title = { Text(stringResource(R.string.setup_restore)) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                        Text(stringResource(R.string.restore_password_hint), style = MaterialTheme.typography.bodySmall)
+                        PasswordField(restorePw, { restorePw = it }, stringResource(R.string.backup_password))
+                    }
+                },
+                confirmButton = {
+                    androidx.compose.material3.TextButton(enabled = restorePw.length >= 8, onClick = {
+                        val pw = restorePw
+                        restoreUri = null
+                        vm.restoreFirstRun(uri, pw, onRestored)
+                    }) { Text(stringResource(R.string.restore)) }
+                },
+                dismissButton = { androidx.compose.material3.TextButton(onClick = { restoreUri = null }) { Text(stringResource(R.string.cancel)) } },
+            )
+        }
         Button(
             onClick = { vm.setup(business, name, username, pin, confirm, onDone) },
             enabled = !busy && business.isNotBlank() && name.isNotBlank() && username.length >= 3 && pin.length >= 4,
