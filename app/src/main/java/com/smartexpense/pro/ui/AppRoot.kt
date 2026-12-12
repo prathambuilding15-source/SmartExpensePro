@@ -1,0 +1,181 @@
+package com.smartexpense.pro.ui
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Assessment
+import androidx.compose.material.icons.filled.Dashboard
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.ReceiptLong
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.smartexpense.pro.R
+import com.smartexpense.pro.domain.Permission
+import com.smartexpense.pro.domain.RolePermissions
+import com.smartexpense.pro.ui.components.EmptyState
+import com.smartexpense.pro.ui.navigation.Routes
+import com.smartexpense.pro.ui.screens.admin.ApprovalsScreen
+import com.smartexpense.pro.ui.screens.admin.AuditLogScreen
+import com.smartexpense.pro.ui.screens.admin.UsersScreen
+import com.smartexpense.pro.ui.screens.auth.LoginScreen
+import com.smartexpense.pro.ui.screens.auth.SetupScreen
+import com.smartexpense.pro.ui.screens.auth.SplashScreen
+import com.smartexpense.pro.ui.screens.dashboard.CustomizeWidgetsScreen
+import com.smartexpense.pro.ui.screens.dashboard.DashboardScreen
+import com.smartexpense.pro.ui.screens.masters.BudgetsScreen
+import com.smartexpense.pro.ui.screens.masters.CategoriesScreen
+import com.smartexpense.pro.ui.screens.masters.PartiesScreen
+import com.smartexpense.pro.ui.screens.masters.PaymentMethodsScreen
+import com.smartexpense.pro.ui.screens.recurring.RecurringEditScreen
+import com.smartexpense.pro.ui.screens.recurring.RecurringListScreen
+import com.smartexpense.pro.ui.screens.reports.ReportsScreen
+import com.smartexpense.pro.ui.screens.settings.MoreScreen
+import com.smartexpense.pro.ui.screens.settings.SettingsScreen
+import com.smartexpense.pro.ui.screens.transactions.OutstandingScreen
+import com.smartexpense.pro.ui.screens.transactions.TransactionDetailScreen
+import com.smartexpense.pro.ui.screens.transactions.TransactionEditScreen
+import com.smartexpense.pro.ui.screens.transactions.TransactionListScreen
+import com.smartexpense.pro.ui.screens.transactions.TrashScreen
+
+private data class Tab(val route: String, val label: Int, val icon: androidx.compose.ui.graphics.vector.ImageVector)
+
+private val tabs = listOf(
+    Tab(Routes.DASHBOARD, R.string.tab_dashboard, Icons.Filled.Dashboard),
+    Tab(Routes.TRANSACTIONS, R.string.tab_transactions, Icons.Filled.ReceiptLong),
+    Tab(Routes.REPORTS, R.string.tab_reports, Icons.Filled.Assessment),
+    Tab(Routes.MORE, R.string.tab_more, Icons.Filled.MoreHoriz),
+)
+
+@Composable
+fun AppRoot(appVm: AppViewModel) {
+    val nav = rememberNavController()
+    val snackbar = remember { SnackbarHostState() }
+    val context = LocalContext.current
+    val user by appVm.user.collectAsStateWithLifecycle()
+    val backStack by nav.currentBackStackEntryAsState()
+    val route = backStack?.destination?.route
+
+    LaunchedEffect(Unit) {
+        appVm.messengerRef.messages.collect { m ->
+            snackbar.showSnackbar(m.text.resolve(context), duration = if (m.isError) SnackbarDuration.Long else SnackbarDuration.Short)
+        }
+    }
+    // Session guard: when the user signs out or auto-lock fires, go back to the PIN screen.
+    LaunchedEffect(user, route) {
+        if (user == null && route != null && route !in Routes.PUBLIC) {
+            nav.navigate(Routes.LOGIN) { popUpTo(0) { inclusive = true } }
+        }
+    }
+
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbar) },
+        bottomBar = {
+            if (route in Routes.TABS) {
+                NavigationBar {
+                    tabs.forEach { t ->
+                        NavigationBarItem(
+                            selected = route == t.route,
+                            onClick = {
+                                nav.navigate(t.route) {
+                                    popUpTo(Routes.DASHBOARD) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            },
+                            icon = { Icon(t.icon, contentDescription = null) },
+                            label = { Text(stringResource(t.label), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        )
+                    }
+                }
+            }
+        },
+    ) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding)) {
+            AppNavHost(nav, appVm)
+        }
+    }
+}
+
+/** Renders [content] only when the signed-in role holds [permission]; UI gate on top of service-layer checks. */
+@Composable
+fun RequirePermission(appVm: AppViewModel, permission: Permission, content: @Composable () -> Unit) {
+    val user by appVm.user.collectAsStateWithLifecycle()
+    val u = user
+    if (u != null && RolePermissions.has(u.role, permission)) content()
+    else Column(Modifier.fillMaxSize()) { EmptyState(R.string.access_denied, icon = Icons.Filled.Lock) }
+}
+
+@Composable
+private fun AppNavHost(nav: NavHostController, appVm: AppViewModel) {
+    val go: (String) -> Unit = { nav.navigate(it) }
+    val back: () -> Unit = { nav.popBackStack() }
+    val toMain: () -> Unit = { nav.navigate(Routes.DASHBOARD) { popUpTo(0) { inclusive = true } } }
+
+    NavHost(navController = nav, startDestination = Routes.SPLASH) {
+        composable(Routes.SPLASH) {
+            SplashScreen(
+                onSetup = { nav.navigate(Routes.SETUP) { popUpTo(0) { inclusive = true } } },
+                onLogin = { nav.navigate(Routes.LOGIN) { popUpTo(0) { inclusive = true } } },
+            )
+        }
+        composable(Routes.SETUP) { SetupScreen(onDone = toMain) }
+        composable(Routes.LOGIN) { LoginScreen(onLoggedIn = toMain) }
+
+        composable(Routes.DASHBOARD) { DashboardScreen(navigate = go) }
+        composable(Routes.TRANSACTIONS) { TransactionListScreen(navigate = go) }
+        composable(Routes.REPORTS) { RequirePermission(appVm, Permission.VIEW_REPORTS) { ReportsScreen() } }
+        composable(Routes.MORE) { MoreScreen(navigate = go, onLogout = { appVm.logout() }) }
+
+        composable(
+            Routes.TX_EDIT,
+            arguments = listOf(
+                navArgument("id") { type = NavType.LongType; defaultValue = 0L },
+                navArgument("type") { type = NavType.StringType; defaultValue = "EXPENSE" },
+            ),
+        ) { RequirePermission(appVm, Permission.CREATE_TRANSACTION) { TransactionEditScreen(onBack = back) } }
+        composable(Routes.TX_DETAIL, arguments = listOf(navArgument("id") { type = NavType.LongType })) {
+            TransactionDetailScreen(onBack = back, navigate = go)
+        }
+        composable(Routes.OUTSTANDING) { OutstandingScreen(onBack = back, navigate = go) }
+        composable(Routes.TRASH) { TrashScreen(onBack = back) }
+        composable(Routes.CUSTOMIZE) { CustomizeWidgetsScreen(onBack = back) }
+
+        composable(Routes.CATEGORIES) { RequirePermission(appVm, Permission.MANAGE_MASTERS) { CategoriesScreen(onBack = back) } }
+        composable(Routes.METHODS) { RequirePermission(appVm, Permission.MANAGE_MASTERS) { PaymentMethodsScreen(onBack = back) } }
+        composable(Routes.PARTIES) { RequirePermission(appVm, Permission.MANAGE_MASTERS) { PartiesScreen(onBack = back) } }
+        composable(Routes.BUDGETS) { RequirePermission(appVm, Permission.MANAGE_BUDGETS) { BudgetsScreen(onBack = back) } }
+        composable(Routes.RECURRING) { RequirePermission(appVm, Permission.MANAGE_RECURRING) { RecurringListScreen(onBack = back, navigate = go) } }
+        composable(Routes.RECURRING_EDIT, arguments = listOf(navArgument("id") { type = NavType.LongType; defaultValue = 0L })) {
+            RequirePermission(appVm, Permission.MANAGE_RECURRING) { RecurringEditScreen(onBack = back) }
+        }
+        composable(Routes.APPROVALS) { ApprovalsScreen(onBack = back, navigate = go) }
+        composable(Routes.USERS) { RequirePermission(appVm, Permission.MANAGE_USERS) { UsersScreen(onBack = back) } }
+        composable(Routes.AUDIT) { RequirePermission(appVm, Permission.VIEW_AUDIT_LOG) { AuditLogScreen(onBack = back) } }
+        composable(Routes.SETTINGS) { SettingsScreen(onBack = back) }
+    }
+}

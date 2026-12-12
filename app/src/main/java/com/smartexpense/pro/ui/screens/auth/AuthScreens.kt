@@ -1,0 +1,283 @@
+package com.smartexpense.pro.ui.screens.auth
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Backspace
+import androidx.compose.material.icons.filled.Savings
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import com.smartexpense.pro.R
+import com.smartexpense.pro.core.DateRanges
+import com.smartexpense.pro.data.db.UserEntity
+import com.smartexpense.pro.data.repo.AuthService
+import com.smartexpense.pro.data.repo.LoginResult
+import com.smartexpense.pro.data.repo.RecurringService
+import com.smartexpense.pro.data.repo.ValidationException
+import com.smartexpense.pro.ui.BaseViewModel
+import com.smartexpense.pro.ui.Messenger
+import com.smartexpense.pro.ui.components.LoadingBox
+import com.smartexpense.pro.ui.components.PasswordField
+import com.smartexpense.pro.ui.screens.settings.LanguagePicker
+import com.smartexpense.pro.ui.components.roleLabel
+import com.smartexpense.pro.ui.theme.Spacing
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+@HiltViewModel
+class AuthViewModel @Inject constructor(
+    private val auth: AuthService,
+    private val recurring: RecurringService,
+    messenger: Messenger,
+) : BaseViewModel(messenger) {
+
+    val users: StateFlow<List<UserEntity>?> = auth.observeActiveUsers().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    private val _setupDone = MutableStateFlow<Boolean?>(null)
+    val setupDone: StateFlow<Boolean?> = _setupDone.asStateFlow()
+
+    private val _error = MutableStateFlow<String?>(null)
+    val error: StateFlow<String?> = _error.asStateFlow()
+    private val _errorRes = MutableStateFlow<Int?>(null)
+    val errorRes: StateFlow<Int?> = _errorRes.asStateFlow()
+    private val _busy = MutableStateFlow(false)
+    val busy: StateFlow<Boolean> = _busy.asStateFlow()
+
+    fun checkSetup() = viewModelScope.launch { _setupDone.value = auth.isSetupDone() }
+
+    fun setup(business: String, name: String, username: String, pin: String, confirm: String, onDone: () -> Unit) {
+        if (pin != confirm) { _errorRes.value = R.string.err_pin_mismatch; return }
+        _busy.value = true
+        launchSafe(onError = { t -> _busy.value = false; _errorRes.value = (t as? ValidationException)?.resId?.takeIf { it != 0 } }) {
+            val owner = auth.setupOwner(business, name, username, pin)
+            val result = auth.login(owner.id, pin)
+            _busy.value = false
+            if (result is LoginResult.Success) onDone()
+        }
+    }
+
+    fun login(user: UserEntity, pin: String, onDone: () -> Unit) {
+        _busy.value = true
+        _errorRes.value = null
+        launchSafe(onError = { _busy.value = false }) {
+            when (val r = auth.login(user.id, pin)) {
+                is LoginResult.Success -> {
+                    runCatching { recurring.processDue() }.onSuccess { n -> if (n > 0) messenger.info(R.string.msg_recurring_generated, n) }
+                    onDone()
+                }
+                is LoginResult.WrongPin -> _errorRes.value = R.string.err_wrong_pin
+                is LoginResult.Locked -> { _errorRes.value = null; _error.value = DateRanges.formatDateTime(r.untilMillis) }
+                LoginResult.Inactive -> _errorRes.value = R.string.err_user_inactive
+                LoginResult.NotFound -> _errorRes.value = R.string.err_generic
+            }
+            _busy.value = false
+        }
+    }
+
+    fun clearError() { _error.value = null; _errorRes.value = null }
+}
+
+@Composable
+fun SplashScreen(onSetup: () -> Unit, onLogin: () -> Unit, vm: AuthViewModel = hiltViewModel()) {
+    val done by vm.setupDone.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { vm.checkSetup() }
+    LaunchedEffect(done) {
+        when (done) {
+            true -> onLogin()
+            false -> onSetup()
+            null -> {}
+        }
+    }
+    LoadingBox()
+}
+
+@Composable
+private fun BrandHeader(subtitle: String) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+        Surface(color = MaterialTheme.colorScheme.primary, shape = CircleShape, modifier = Modifier.size(64.dp)) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(Icons.Filled.Savings, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(34.dp))
+            }
+        }
+        Spacer(Modifier.height(Spacing.md))
+        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall)
+        Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+    }
+}
+
+@Composable
+fun SetupScreen(onDone: () -> Unit, vm: AuthViewModel = hiltViewModel()) {
+    var business by rememberSaveable { mutableStateOf("") }
+    var name by rememberSaveable { mutableStateOf("") }
+    var username by rememberSaveable { mutableStateOf("") }
+    var pin by rememberSaveable { mutableStateOf("") }
+    var confirm by rememberSaveable { mutableStateOf("") }
+    val errorRes by vm.errorRes.collectAsStateWithLifecycle()
+    val busy by vm.busy.collectAsStateWithLifecycle()
+
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.xl),
+        verticalArrangement = Arrangement.spacedBy(Spacing.md),
+    ) {
+        BrandHeader(stringResource(R.string.setup_subtitle))
+        LanguagePicker()
+        OutlinedTextField(business, { business = it }, label = { Text(stringResource(R.string.business_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.owner_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(username, { username = it.trim() }, label = { Text(stringResource(R.string.username)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        PasswordField(pin, { if (it.length <= 6 && it.all(Char::isDigit)) pin = it }, stringResource(R.string.pin_hint), numeric = true)
+        PasswordField(confirm, { if (it.length <= 6 && it.all(Char::isDigit)) confirm = it }, stringResource(R.string.confirm_pin), numeric = true)
+        errorRes?.let {
+            Text(stringResource(it), color = MaterialTheme.colorScheme.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        }
+        Text(stringResource(R.string.offline_promise), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Button(
+            onClick = { vm.setup(business, name, username, pin, confirm, onDone) },
+            enabled = !busy && business.isNotBlank() && name.isNotBlank() && username.length >= 3 && pin.length >= 4,
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+        ) { Text(stringResource(R.string.create_account)) }
+    }
+}
+
+@Composable
+fun LoginScreen(onLoggedIn: () -> Unit, vm: AuthViewModel = hiltViewModel()) {
+    val users by vm.users.collectAsStateWithLifecycle()
+    val errorRes by vm.errorRes.collectAsStateWithLifecycle()
+    val lockedUntil by vm.error.collectAsStateWithLifecycle()
+    val busy by vm.busy.collectAsStateWithLifecycle()
+    var selectedId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var pin by rememberSaveable { mutableStateOf("") }
+
+    val list = users ?: run { LoadingBox(); return }
+    val selected = list.firstOrNull { it.id == selectedId } ?: list.singleOrNull()
+
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.xl),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+    ) {
+        BrandHeader(stringResource(R.string.login_subtitle))
+        Text(stringResource(R.string.choose_profile), style = MaterialTheme.typography.titleSmall)
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            items(list, key = { it.id }) { u ->
+                FilterChip(
+                    selected = selected?.id == u.id,
+                    onClick = { selectedId = u.id; pin = ""; vm.clearError() },
+                    label = { Text(u.displayName + " · " + roleLabel(u.role)) },
+                )
+            }
+        }
+        if (selected != null) {
+            PinDots(pin.length)
+            errorRes?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }) }
+            lockedUntil?.let { Text(stringResource(R.string.err_locked_until, it), color = MaterialTheme.colorScheme.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }) }
+            PinPad(
+                enabled = !busy,
+                onDigit = { d ->
+                    if (pin.length < 6) pin += d
+                },
+                onBackspace = { pin = pin.dropLast(1) },
+                onSubmit = {
+                    if (pin.length >= 4) {
+                        val entered = pin
+                        pin = ""
+                        vm.login(selected, entered, onLoggedIn)
+                    }
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun PinDots(count: Int) {
+    val desc = stringResource(R.string.cd_pin_entered, count)
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.semantics { contentDescription = desc }) {
+        repeat(6) { i ->
+            Box(
+                Modifier.size(14.dp).background(
+                    if (i < count) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                    CircleShape,
+                )
+            )
+        }
+    }
+}
+
+@Composable
+private fun PinPad(enabled: Boolean, onDigit: (Char) -> Unit, onBackspace: () -> Unit, onSubmit: () -> Unit) {
+    val rows = listOf("123", "456", "789")
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm), horizontalAlignment = Alignment.CenterHorizontally) {
+        rows.forEach { r ->
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                r.forEach { c -> PinKey(c.toString(), enabled) { onDigit(c) } }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(72.dp), contentAlignment = Alignment.Center) {
+                IconButton(onClick = onBackspace, enabled = enabled, modifier = Modifier.size(56.dp)) {
+                    Icon(Icons.Filled.Backspace, contentDescription = stringResource(R.string.cd_backspace))
+                }
+            }
+            PinKey("0", enabled) { onDigit('0') }
+            Box(Modifier.size(72.dp), contentAlignment = Alignment.Center) {
+                Button(onClick = onSubmit, enabled = enabled, modifier = Modifier.size(64.dp), shape = CircleShape) {
+                    Text(stringResource(R.string.ok))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PinKey(label: String, enabled: Boolean, onClick: () -> Unit) {
+    FilledTonalButton(onClick = onClick, enabled = enabled, shape = CircleShape, modifier = Modifier.size(72.dp)) {
+        Text(label, style = MaterialTheme.typography.headlineSmall)
+    }
+    Spacer(Modifier.width(0.dp))
+}

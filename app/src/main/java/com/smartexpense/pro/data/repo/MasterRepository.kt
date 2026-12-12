@@ -1,0 +1,176 @@
+package com.smartexpense.pro.data.repo
+
+import android.content.Context
+import com.smartexpense.pro.R
+import com.smartexpense.pro.data.db.AppDatabase
+import com.smartexpense.pro.data.db.BudgetEntity
+import com.smartexpense.pro.data.db.CategoryEntity
+import com.smartexpense.pro.data.db.PartyEntity
+import com.smartexpense.pro.data.db.PaymentMethodEntity
+import com.smartexpense.pro.domain.Permission
+import com.smartexpense.pro.domain.PaymentKind
+import com.smartexpense.pro.domain.TxType
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.withContext
+import javax.inject.Inject
+import javax.inject.Singleton
+
+class InUseException(val count: Int) : IllegalStateException("Item is used by $count records")
+
+val CATEGORY_COLORS: List<Long> = listOf(
+    0xFF0B5D4B, 0xFF2E7DD7, 0xFFE07A1F, 0xFF8E44AD, 0xFFD64545, 0xFF16A085,
+    0xFFB7950B, 0xFF5D6D7E, 0xFFC2185B, 0xFF00838F, 0xFF6D4C41, 0xFF558B2F,
+)
+
+/** Categories, subcategories, payment methods, parties and budgets. */
+@Singleton
+class MasterRepository @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val db: AppDatabase,
+    private val session: SessionManager,
+    private val audit: AuditLogger,
+) {
+    private val categories = db.categoryDao()
+    private val methods = db.paymentMethodDao()
+    private val parties = db.partyDao()
+    private val budgets = db.budgetDao()
+
+    fun observeCategories(): Flow<List<CategoryEntity>> = categories.observeActive()
+    fun observeAllCategories(): Flow<List<CategoryEntity>> = categories.observeAll()
+    fun observePaymentMethods(): Flow<List<PaymentMethodEntity>> = methods.observeActive()
+    fun observeAllPaymentMethods(): Flow<List<PaymentMethodEntity>> = methods.observeAll()
+    fun observeParties(): Flow<List<PartyEntity>> = parties.observeActive()
+    fun observeAllParties(): Flow<List<PartyEntity>> = parties.observeAll()
+    fun observeBudgets(): Flow<List<BudgetEntity>> = budgets.observeAll()
+
+    suspend fun categoryById(id: Long) = categories.byId(id)
+
+    suspend fun saveCategory(c: CategoryEntity): Long = withContext(Dispatchers.IO) {
+        session.require(Permission.MANAGE_MASTERS)
+        if (c.name.isBlank()) throw ValidationException("name", "Name is required", R.string.v_name_is_required)
+        if (c.parentId != null) {
+            val parent = categories.byId(c.parentId) ?: throw ValidationException("parent", "Parent not found", R.string.v_parent_not_found)
+            if (parent.parentId != null) throw ValidationException("parent", "Subcategories cannot be nested", R.string.v_subcategories_cannot_be_nested)
+        }
+        val id = categories.upsert(c.copy(name = c.name.trim()))
+        val savedId = if (c.id == 0L) id else c.id
+        audit.log(if (c.id == 0L) "CREATE" else "UPDATE", if (c.parentId == null) "category" else "subcategory", savedId, c.name)
+        savedId
+    }
+
+    /** Deletes when unused; otherwise archives so history stays intact. Returns true if archived. */
+    suspend fun deleteCategory(c: CategoryEntity): Boolean = withContext(Dispatchers.IO) {
+        session.require(Permission.MANAGE_MASTERS)
+        val used = categories.usageCount(c.id) + categories.childCount(c.id)
+        if (used > 0) {
+            categories.upsert(c.copy(archived = true))
+            audit.log("ARCHIVE", "category", c.id, c.name)
+            true
+        } else {
+            categories.delete(c)
+            audit.log("DELETE", "category", c.id, c.name)
+            false
+        }
+    }
+
+    suspend fun savePaymentMethod(m: PaymentMethodEntity): Long = withContext(Dispatchers.IO) {
+        session.require(Permission.MANAGE_MASTERS)
+        if (m.name.isBlank()) throw ValidationException("name", "Name is required", R.string.v_name_is_required)
+        if (m.kind == PaymentKind.UPI && m.details.isNotBlank() && !Regex("^[A-Za-z0-9._-]{2,}@[A-Za-z]{2,}$").matches(m.details.trim())) {
+            throw ValidationException("details", "Invalid UPI ID", R.string.v_invalid_upi_id)
+        }
+        val id = methods.upsert(m.copy(name = m.name.trim(), details = m.details.trim()))
+        val savedId = if (m.id == 0L) id else m.id
+        audit.log(if (m.id == 0L) "CREATE" else "UPDATE", "payment_method", savedId, "${m.name} (${m.kind})")
+        savedId
+    }
+
+    suspend fun deletePaymentMethod(m: PaymentMethodEntity): Boolean = withContext(Dispatchers.IO) {
+        session.require(Permission.MANAGE_MASTERS)
+        if (methods.usageCount(m.id) > 0) {
+            methods.upsert(m.copy(archived = true)); audit.log("ARCHIVE", "payment_method", m.id, m.name); true
+        } else {
+            methods.delete(m); audit.log("DELETE", "payment_method", m.id, m.name); false
+        }
+    }
+
+    suspend fun saveParty(p: PartyEntity): Long = withContext(Dispatchers.IO) {
+        session.require(Permission.MANAGE_MASTERS)
+        if (p.name.isBlank()) throw ValidationException("name", "Name is required", R.string.v_name_is_required)
+        val gstin = p.gstin.trim().uppercase()
+        if (gstin.isNotEmpty() && !GSTIN_REGEX.matches(gstin)) throw ValidationException("gstin", "Invalid GSTIN", R.string.v_invalid_gstin)
+        if (p.phone.isNotBlank() && !Regex("^[+0-9 -]{6,15}$").matches(p.phone.trim())) throw ValidationException("phone", "Invalid phone", R.string.v_invalid_phone)
+        val id = parties.upsert(p.copy(name = p.name.trim(), gstin = gstin, phone = p.phone.trim()))
+        val savedId = if (p.id == 0L) id else p.id
+        audit.log(if (p.id == 0L) "CREATE" else "UPDATE", "party", savedId, "${p.name} (${p.kind})")
+        savedId
+    }
+
+    suspend fun deleteParty(p: PartyEntity): Boolean = withContext(Dispatchers.IO) {
+        session.require(Permission.MANAGE_MASTERS)
+        if (parties.usageCount(p.id) > 0) {
+            parties.upsert(p.copy(archived = true)); audit.log("ARCHIVE", "party", p.id, p.name); true
+        } else {
+            parties.delete(p); audit.log("DELETE", "party", p.id, p.name); false
+        }
+    }
+
+    suspend fun saveBudget(b: BudgetEntity) = withContext(Dispatchers.IO) {
+        session.require(Permission.MANAGE_BUDGETS)
+        if (b.monthlyLimit <= 0) throw ValidationException("limit", "Budget must be greater than zero", R.string.v_budget_must_be_greater_than_zero)
+        val existing = budgets.all().firstOrNull { it.categoryId == b.categoryId && it.id != b.id }
+        val toSave = if (existing != null && b.id == 0L) b.copy(id = existing.id) else b
+        budgets.upsert(toSave)
+        audit.log("SAVE", "budget", toSave.id.takeIf { it != 0L }, "category=${b.categoryId} limit=${b.monthlyLimit}")
+    }
+
+    suspend fun deleteBudget(b: BudgetEntity) = withContext(Dispatchers.IO) {
+        session.require(Permission.MANAGE_BUDGETS)
+        budgets.delete(b)
+        audit.log("DELETE", "budget", b.id)
+    }
+
+    /** Seeds localized default masters on first run. Called inside the setup transaction. */
+    suspend fun seedDefaultsIfEmpty() {
+        if (categories.all().isNotEmpty()) return
+        fun s(id: Int) = context.getString(id)
+        var colorIdx = 0
+        fun color() = CATEGORY_COLORS[colorIdx++ % CATEGORY_COLORS.size]
+        val expenseTree: List<Pair<Int, List<Int>>> = listOf(
+            R.string.seed_rent to emptyList(),
+            R.string.seed_salaries to emptyList(),
+            R.string.seed_utilities to listOf(R.string.seed_electricity, R.string.seed_water, R.string.seed_phone_internet),
+            R.string.seed_purchases to listOf(R.string.seed_raw_material, R.string.seed_stock),
+            R.string.seed_transport to listOf(R.string.seed_fuel, R.string.seed_freight),
+            R.string.seed_office to listOf(R.string.seed_stationery, R.string.seed_repairs),
+            R.string.seed_marketing to emptyList(),
+            R.string.seed_food to emptyList(),
+            R.string.seed_taxes_fees to emptyList(),
+            R.string.seed_misc to emptyList(),
+        )
+        for ((parent, children) in expenseTree) {
+            val c = color()
+            val pid = categories.upsert(CategoryEntity(name = s(parent), type = TxType.EXPENSE, colorArgb = c))
+            if (children.isNotEmpty()) {
+                categories.insertAll(children.map { CategoryEntity(name = s(it), parentId = pid, type = TxType.EXPENSE, colorArgb = c) })
+            }
+        }
+        listOf(R.string.seed_sales, R.string.seed_services, R.string.seed_other_income).forEach {
+            categories.upsert(CategoryEntity(name = s(it), type = TxType.INCOME, colorArgb = color()))
+        }
+        methods.insertAll(
+            listOf(
+                PaymentMethodEntity(name = s(R.string.seed_cash), kind = PaymentKind.CASH),
+                PaymentMethodEntity(name = s(R.string.seed_bank), kind = PaymentKind.BANK),
+                PaymentMethodEntity(name = s(R.string.seed_upi), kind = PaymentKind.UPI),
+                PaymentMethodEntity(name = s(R.string.seed_card), kind = PaymentKind.CARD),
+            )
+        )
+    }
+
+    companion object {
+        val GSTIN_REGEX = Regex("^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$")
+    }
+}
