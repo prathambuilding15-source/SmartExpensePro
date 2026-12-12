@@ -56,7 +56,7 @@ class AppSmokeTest {
     private fun step(name: String, block: () -> Unit) {
         try { block() } catch (t: Throwable) {
             if (t is AssertionError && t.message?.startsWith("SMOKE STEP FAILED") == true) throw t
-            val screen = runCatching { rule.onRoot().printToString(maxDepth = 30) }.getOrElse { "(screen unavailable: ${it.message})" }
+            val screen = runCatching { rule.onAllNodes(androidx.compose.ui.test.isRoot()).onFirst().printToString(maxDepth = 30) }.getOrElse { "(screen unavailable: ${it.message})" }
             throw AssertionError("SMOKE STEP FAILED: $name -> ${t.javaClass.simpleName}: ${t.message}\n--- SCREEN ---\n$screen", t)
         }
     }
@@ -64,6 +64,13 @@ class AppSmokeTest {
     @Test
     fun setupAddExpenseAndVisitEveryScreen() {
         step("first screen") { rule.waitUntil(30_000) { exists(s(R.string.create_account)) || exists(s(R.string.choose_profile)) } }
+        // Emulator images count as rooted: acknowledge the security warning like a user would.
+        step("root warning") {
+            if (exists(s(R.string.i_understand))) {
+                rule.onAllNodesWithText(s(R.string.i_understand)).onFirst().performClick()
+                rule.waitForIdle()
+            }
+        }
         step("setup or login") {
             if (exists(s(R.string.create_account))) {
                 field(s(R.string.business_name), "Smoke Test Traders")
