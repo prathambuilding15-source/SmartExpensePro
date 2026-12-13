@@ -24,10 +24,10 @@ class MigrationTest {
     private val dbName = "migration-test.db"
 
     @Test
-    fun migrate1To2KeepsDataAndMatchesSchema() {
+    fun migrate1To3KeepsDataAndMatchesSchema() {
         ctx.deleteDatabase(dbName)
         val schemaJson = InstrumentationRegistry.getInstrumentation().context.assets
-            .open("com.smartexpense.pro.data.db.AppDatabase/2.json").bufferedReader().readText()
+            .open("com.smartexpense.pro.data.db.AppDatabase/${AppDatabase.VERSION}.json").bufferedReader().readText()
         val entities = JSONObject(schemaJson).getJSONObject("database").getJSONArray("entities")
 
         val helper = FrameworkSQLiteOpenHelperFactory().create(
@@ -39,7 +39,11 @@ class MigrationTest {
                         if (table == "budgets") continue // added in v2
                         db.execSQL(e.getString("createSql").replace("\${TABLE_NAME}", table))
                         val idx = e.optJSONArray("indices") ?: continue
-                        for (j in 0 until idx.length()) db.execSQL(idx.getJSONObject(j).getString("createSql").replace("\${TABLE_NAME}", table))
+                        for (j in 0 until idx.length()) {
+                            val ix = idx.getJSONObject(j)
+                            if (ix.getString("name") in com.smartexpense.pro.data.db.V3_INDEX_NAMES) continue // added in v3
+                            db.execSQL(ix.getString("createSql").replace("\${TABLE_NAME}", table))
+                        }
                     }
                     db.execSQL("INSERT INTO users (displayName, username, role, pinHash, pinSalt, active, failedAttempts, lockedUntil, createdAt) VALUES ('Asha','asha','OWNER','h','s',1,0,0,0)")
                     db.execSQL("INSERT INTO transactions (type,title,amount,taxableAmount,gstAmount,gstRateBp,gstInclusive,date,isPersonal,createdBy,status,deleted,createdAt,updatedAt,reference,note) VALUES ('EXPENSE','Rent',100000,100000,0,0,1,1,0,1,'APPROVED',0,0,0,'','')")

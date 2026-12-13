@@ -1,0 +1,14 @@
+# Baseline Profile: methods/classes Android compiles ahead of time at install, so app start,
+# login, dashboard, lists and reports run fast from the first launch (Compose ships its own rules).
+HSPLcom/smartexpense/pro/**;->**(**)**
+Lcom/smartexpense/pro/**;
+HSPLnet/zetetic/database/sqlcipher/**;->**(**)**
+Lnet/zetetic/database/sqlcipher/**;
+HSPLandroidx/room/**;->**(**)**
+Landroidx/room/**;
+HSPLkotlinx/coroutines/**;->**(**)**
+Lkotlinx/coroutines/**;
+HSPLandroidx/navigation/**;->**(**)**
+Landroidx/navigation/**;
+HSPLandroidx/datastore/**;->**(**)**
+Landroidx/datastore/**;

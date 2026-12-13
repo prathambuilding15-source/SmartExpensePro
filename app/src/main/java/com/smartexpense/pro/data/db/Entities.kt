@@ -66,7 +66,11 @@ data class PartyEntity(
 @Serializable
 @Entity(
     tableName = "transactions",
-    indices = [Index("date"), Index("categoryId"), Index("partyId"), Index("createdBy"), Index("status")],
+    indices = [
+        Index("date"), Index("categoryId"), Index("partyId"), Index("createdBy"), Index("status"),
+        // v3: faster lists/reports (deleted + date range), payment-mode and sub-category filters
+        Index(value = ["deleted", "date"]), Index("paymentMethodId"), Index("subcategoryId"),
+    ],
 )
 data class TransactionEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -97,7 +101,7 @@ data class TransactionEntity(
 
 /** Money actually paid (expense) or received (income) against a transaction. Supports partial payments. */
 @Serializable
-@Entity(tableName = "payments", indices = [Index("transactionId"), Index("date")])
+@Entity(tableName = "payments", indices = [Index("transactionId"), Index("date"), Index("paymentMethodId")])
 data class PaymentEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val transactionId: Long,

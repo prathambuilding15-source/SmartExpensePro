@@ -30,7 +30,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun maintenanceDao(): MaintenanceDao
 
     companion object {
-        const val VERSION = 2
+        const val VERSION = 3
         const val NAME = "smart_expense_pro.db"
     }
 }
@@ -49,4 +49,20 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
     }
 }
 
-val ALL_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2)
+/** v2 -> v3: indexes only (no data change) for faster transaction lists, filters and reports. */
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        V3_INDEXES.forEach(db::execSQL)
+    }
+}
+
+/** Exactly what Room generates for the indexes added in v3 (checked by MigrationTest). */
+val V3_INDEXES = listOf(
+    "CREATE INDEX IF NOT EXISTS `index_transactions_deleted_date` ON `transactions` (`deleted`, `date`)",
+    "CREATE INDEX IF NOT EXISTS `index_transactions_paymentMethodId` ON `transactions` (`paymentMethodId`)",
+    "CREATE INDEX IF NOT EXISTS `index_transactions_subcategoryId` ON `transactions` (`subcategoryId`)",
+    "CREATE INDEX IF NOT EXISTS `index_payments_paymentMethodId` ON `payments` (`paymentMethodId`)",
+)
+val V3_INDEX_NAMES = setOf("index_transactions_deleted_date", "index_transactions_paymentMethodId", "index_transactions_subcategoryId", "index_payments_paymentMethodId")
+
+val ALL_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3)

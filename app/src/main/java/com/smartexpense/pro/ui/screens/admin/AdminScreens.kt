@@ -101,7 +101,7 @@ fun ApprovalsScreen(onBack: () -> Unit, navigate: (String) -> Unit, vm: Approval
             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = Spacing.lg),
         )
         if (!vm.hasInbox) { EmptyState(R.string.access_denied); return@Column }
-        LazyColumn(contentPadding = PaddingValues(Spacing.lg)) {
+        LazyColumn(contentPadding = PaddingValues(horizontal = Spacing.screen, vertical = Spacing.lg)) {
             if (inbox?.isEmpty() == true) item { EmptyState(R.string.no_pending) }
             items(inbox.orEmpty(), key = { it.tx.id }) { r ->
                 Column {
@@ -158,7 +158,7 @@ fun UsersScreen(onBack: () -> Unit, vm: UsersViewModel = hiltViewModel()) {
         topBar = { AppTopBar(stringResource(R.string.users_roles), onBack = onBack) },
         floatingActionButton = { FloatingActionButton(onClick = { creating = true }) { Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.add_user)) } },
     ) { pad ->
-        LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(horizontal = Spacing.lg)) {
+        LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(start = Spacing.screen, end = Spacing.screen, bottom = 88.dp)) {
             item { RoleMatrix() }
             items(users, key = { it.id }) { u ->
                 val locked = u.lockedUntil > System.currentTimeMillis()
@@ -277,7 +277,7 @@ fun AuditLogScreen(onBack: () -> Unit, vm: AuditViewModel = hiltViewModel()) {
         AppTopBar(stringResource(R.string.audit_log), onBack = onBack)
         OutlinedTextField(query, { query = it }, placeholder = { Text(stringResource(R.string.search_hint)) }, singleLine = true,
             modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg))
-        LazyColumn(contentPadding = PaddingValues(Spacing.lg)) {
+        LazyColumn(contentPadding = PaddingValues(horizontal = Spacing.screen, vertical = Spacing.lg)) {
             if (shown.isEmpty()) item { EmptyState(R.string.no_items, icon = Icons.Rounded.History) }
             items(shown, key = { it.id }) { a ->
                 Column(Modifier.padding(vertical = 6.dp)) {

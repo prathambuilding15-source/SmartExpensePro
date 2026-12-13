@@ -129,7 +129,7 @@ fun RecurringListScreen(onBack: () -> Unit, navigate: (String) -> Unit, vm: Recu
         },
     ) { pad ->
         val list = rules ?: run { LoadingBox(Modifier.padding(pad)); return@Scaffold }
-        LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(horizontal = Spacing.lg)) {
+        LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(start = Spacing.screen, end = Spacing.screen, bottom = 88.dp)) {
             item { Text(stringResource(R.string.recurring_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = Spacing.sm)) }
             if (list.isEmpty()) item { EmptyState(R.string.no_recurring, icon = Icons.Rounded.Repeat) }
             items(list, key = { it.id }) { r ->

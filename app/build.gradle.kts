@@ -100,6 +100,9 @@ dependencies {
     implementation(libs.androidx.hilt.navigation.compose)
 
     implementation(libs.androidx.datastore.preferences)
+    // Installs the Baseline Profile (src/main/baseline-prof.txt) so main screens are pre-compiled
+    implementation(libs.androidx.profileinstaller)
+    implementation(libs.androidx.core.splashscreen)
     implementation(libs.sqlcipher.android)
     implementation(libs.androidx.sqlite.ktx)
     implementation(libs.kotlinx.serialization.json)

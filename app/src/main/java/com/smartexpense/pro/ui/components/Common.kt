@@ -140,24 +140,39 @@ fun ColorDot(color: Color, size: Int = 10) {
     Surface(color = color, shape = CircleShape, modifier = Modifier.size(size.dp)) {}
 }
 
+/**
+ * Friendly empty screen: soft icon in a circle, a message and (optionally) one clear next step.
+ */
 @Composable
-fun EmptyState(@StringRes message: Int, icon: ImageVector = Icons.Rounded.Inbox, modifier: Modifier = Modifier) {
+fun EmptyState(
+    @StringRes message: Int,
+    icon: ImageVector = Icons.Rounded.Inbox,
+    modifier: Modifier = Modifier,
+    @StringRes actionLabel: Int? = null,
+    onAction: (() -> Unit)? = null,
+) {
     Column(
-        modifier.fillMaxWidth().padding(Spacing.xl),
+        modifier.fillMaxWidth().padding(horizontal = Spacing.xl, vertical = Spacing.xxl),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.outline, modifier = Modifier.size(40.dp))
-        Spacer(Modifier.height(Spacing.sm))
-        Text(stringResource(message), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        Surface(color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f), shape = androidx.compose.foundation.shape.CircleShape, modifier = Modifier.size(80.dp)) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(36.dp))
+            }
+        }
+        Spacer(Modifier.height(Spacing.lg))
+        Text(stringResource(message), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        if (actionLabel != null && onAction != null) {
+            Spacer(Modifier.height(Spacing.lg))
+            androidx.compose.material3.Button(onClick = onAction, modifier = Modifier.heightIn(min = Spacing.minTouch)) { Text(stringResource(actionLabel)) }
+        }
     }
 }
 
+/** Loading placeholder: shimmer skeleton (summary card + rows) rather than a spinner. */
 @Composable
 fun LoadingBox(modifier: Modifier = Modifier) {
-    val desc = stringResource(R.string.loading)
-    Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator(modifier = Modifier.semantics { this.contentDescription = desc })
-    }
+    ShimmerScreen(modifier)
 }
 
 @Composable

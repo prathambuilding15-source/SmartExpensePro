@@ -16,6 +16,11 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -92,9 +97,16 @@ fun AppRoot(appVm: AppViewModel) {
     val backStack by nav.currentBackStackEntryAsState()
     val route = backStack?.destination?.route
 
+    val view = androidx.compose.ui.platform.LocalView.current
     LaunchedEffect(Unit) {
         appVm.messengerRef.messages.collect { m ->
-            snackbar.showSnackbar(m.text.resolve(context), duration = if (m.isError) SnackbarDuration.Long else SnackbarDuration.Short)
+            // Small vibration so the user feels that something saved (or failed)
+            val fx = if (android.os.Build.VERSION.SDK_INT >= 30) {
+                if (m.isError) android.view.HapticFeedbackConstants.REJECT else android.view.HapticFeedbackConstants.CONFIRM
+            } else android.view.HapticFeedbackConstants.KEYBOARD_TAP
+            view.performHapticFeedback(fx)
+            snackbar.currentSnackbarData?.dismiss() // newest message shows at once
+            snackbar.showSnackbar(FeedbackVisuals(m.text.resolve(context), m.isError))
         }
     }
     // Session guard: when the user signs out or auto-lock fires, go back to the PIN screen.
@@ -105,7 +117,7 @@ fun AppRoot(appVm: AppViewModel) {
     }
 
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { SnackbarHost(snackbar) { data -> FeedbackSnackbar(data) } },
         bottomBar = {
             if (route in Routes.TABS) Column {
                 androidx.compose.material3.HorizontalDivider(color = androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant)
@@ -173,7 +185,21 @@ private fun AppNavHost(nav: NavHostController, appVm: AppViewModel) {
     val back: () -> Unit = { nav.popBackStack() }
     val toMain: () -> Unit = { nav.navigate(Routes.DASHBOARD) { popUpTo(0) { inclusive = true } } }
 
-    NavHost(navController = nav, startDestination = Routes.SPLASH) {
+    // Gentle movement between screens: tabs cross-fade, detail screens slide in slightly
+    val tabRoutes = Routes.TABS
+    NavHost(
+        navController = nav, startDestination = Routes.SPLASH,
+        enterTransition = {
+            if (targetState.destination.route in tabRoutes) androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(180))
+            else androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220)) + androidx.compose.animation.slideInHorizontally(androidx.compose.animation.core.tween(260)) { it / 10 }
+        },
+        exitTransition = { androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(160)) },
+        popEnterTransition = { androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(200)) },
+        popExitTransition = {
+            if (initialState.destination.route in tabRoutes) androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(160))
+            else androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(200)) + androidx.compose.animation.slideOutHorizontally(androidx.compose.animation.core.tween(240)) { it / 10 }
+        },
+    ) {
         composable(Routes.SPLASH) {
             SplashScreen(
                 onSetup = { nav.navigate(Routes.SETUP) { popUpTo(0) { inclusive = true } } },
@@ -214,5 +240,36 @@ private fun AppNavHost(nav: NavHostController, appVm: AppViewModel) {
         composable(Routes.USERS) { RequirePermission(appVm, Permission.MANAGE_USERS) { UsersScreen(onBack = back) } }
         composable(Routes.AUDIT) { RequirePermission(appVm, Permission.VIEW_AUDIT_LOG) { AuditLogScreen(onBack = back) } }
         composable(Routes.SETTINGS) { SettingsScreen(onBack = back) }
+    }
+}
+
+/** Snackbar message that knows whether it is a success or an error. */
+private class FeedbackVisuals(override val message: String, val isError: Boolean) : androidx.compose.material3.SnackbarVisuals {
+    override val actionLabel: String? = null
+    override val withDismissAction: Boolean = false
+    override val duration: SnackbarDuration = if (isError) SnackbarDuration.Long else SnackbarDuration.Short
+}
+
+/** Clear feedback: green tick for success, red warning for problems. */
+@Composable
+private fun FeedbackSnackbar(data: androidx.compose.material3.SnackbarData) {
+    val isError = (data.visuals as? FeedbackVisuals)?.isError == true
+    val cs = androidx.compose.material3.MaterialTheme.colorScheme
+    androidx.compose.material3.Surface(
+        color = if (isError) cs.errorContainer else cs.inverseSurface,
+        contentColor = if (isError) cs.onErrorContainer else cs.inverseOnSurface,
+        shape = androidx.compose.material3.MaterialTheme.shapes.medium,
+        shadowElevation = 6.dp,
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth(),
+    ) {
+        androidx.compose.foundation.layout.Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Icon(
+                if (isError) Icons.Rounded.ErrorOutline else Icons.Rounded.CheckCircle, contentDescription = null,
+                // inverseSurface is dark in light mode and light in dark mode: pick a green that reads on it
+                tint = if (isError) cs.error else if (cs.surface.luminance() < 0.5f) androidx.compose.ui.graphics.Color(0xFF15803D) else androidx.compose.ui.graphics.Color(0xFF4ADE80),
+            )
+            androidx.compose.foundation.layout.Spacer(Modifier.width(12.dp))
+            Text(data.visuals.message, style = androidx.compose.material3.MaterialTheme.typography.bodyMedium)
+        }
     }
 }

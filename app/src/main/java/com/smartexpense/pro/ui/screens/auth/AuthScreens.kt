@@ -46,6 +46,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.role
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.selected
@@ -125,8 +128,11 @@ class AuthViewModel @Inject constructor(
         launchSafe(onError = { _busy.value = false }) {
             when (val r = auth.login(user.id, pin)) {
                 is LoginResult.Success -> {
-                    runCatching { recurring.processDue() }.onSuccess { n -> if (n > 0) messenger.info(R.string.msg_recurring_generated, n) }
-                    onDone()
+                    _busy.value = false
+                    onDone() // open the app at once; due recurring entries are added in the background
+                    kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO).launch {
+                        runCatching { recurring.processDue() }.onSuccess { n -> if (n > 0) messenger.info(R.string.msg_recurring_generated, n) }
+                    }
                 }
                 is LoginResult.WrongPin -> _errorRes.value = R.string.err_wrong_pin
                 is LoginResult.Locked -> { _errorRes.value = null; _error.value = DateRanges.formatDateTime(r.untilMillis) }
@@ -146,12 +152,13 @@ fun SplashScreen(onSetup: () -> Unit, onLogin: () -> Unit, vm: AuthViewModel = h
     LaunchedEffect(Unit) { vm.checkSetup() }
     LaunchedEffect(done) {
         when (done) {
-            true -> onLogin()
-            false -> onSetup()
+            true -> { com.smartexpense.pro.ui.StartupState.ready = true; onLogin() }
+            false -> { com.smartexpense.pro.ui.StartupState.ready = true; onSetup() }
             null -> {}
         }
     }
-    LoadingBox()
+    // Same navy as the system splash and the login header: no flash between them
+    Box(Modifier.fillMaxSize().background(com.smartexpense.pro.ui.theme.AppTheme.finance.heroContainer))
 }
 
 @Composable
@@ -250,9 +257,9 @@ fun LoginScreen(onLoggedIn: () -> Unit, vm: AuthViewModel = hiltViewModel()) {
     var selectedId by rememberSaveable { mutableStateOf<Long?>(null) }
     var pin by rememberSaveable { mutableStateOf("") }
 
-    val list = users ?: run { LoadingBox(); return }
-    val selected = list.firstOrNull { it.id == selectedId } ?: list.singleOrNull()
     val navy = com.smartexpense.pro.ui.theme.AppTheme.finance.heroContainer
+    val list = users ?: run { Box(Modifier.fillMaxSize().background(navy)); return }
+    val selected = list.firstOrNull { it.id == selectedId } ?: list.singleOrNull()
 
     Column(Modifier.fillMaxSize().background(navy)) {
         Column(
@@ -285,21 +292,31 @@ fun LoginScreen(onLoggedIn: () -> Unit, vm: AuthViewModel = hiltViewModel()) {
                     }
                 }
                 if (selected != null) {
-                    PinDots(pin.length)
-                    if (busy) androidx.compose.material3.CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 3.dp)
-                    errorRes?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }) }
-                    lockedUntil?.let { Text(stringResource(R.string.err_locked_until, it), color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }) }
+                    val submit = {
+                        if (pin.length >= 4 && !busy) {
+                            val entered = pin
+                            pin = ""
+                            vm.login(selected, entered, onLoggedIn)
+                        }
+                    }
+                    PinDots(pin.length, busy)
+                    // Fixed-height message line: the keypad never jumps when an error appears
+                    Box(Modifier.fillMaxWidth().heightIn(min = 40.dp), contentAlignment = Alignment.Center) {
+                        val msg = lockedUntil?.let { stringResource(R.string.err_locked_until, it) } ?: errorRes?.let { stringResource(it) }
+                        if (msg != null) Text(msg, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive })
+                    }
                     PinPad(
                         enabled = !busy,
-                        onDigit = { d -> if (pin.length < 6) pin += d },
-                        onBackspace = { pin = pin.dropLast(1) },
-                        onSubmit = {
-                            if (pin.length >= 4) {
-                                val entered = pin
-                                pin = ""
-                                vm.login(selected, entered, onLoggedIn)
+                        canSubmit = pin.length >= 4,
+                        onDigit = { d ->
+                            if (pin.length < 6) {
+                                pin += d
+                                vm.clearError()
+                                if (pin.length == 6) submit() // longest PIN: no need to press ✓
                             }
                         },
+                        onBackspace = { pin = pin.dropLast(1) },
+                        onSubmit = submit,
                     )
                 }
             }
@@ -332,54 +349,79 @@ private fun ProfileAvatar(u: UserEntity, selected: Boolean, onClick: () -> Unit)
 }
 
 @Composable
-private fun PinDots(count: Int) {
+private fun PinDots(count: Int, busy: Boolean) {
     val desc = stringResource(R.string.cd_pin_entered, count)
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.semantics { contentDescription = desc }) {
-        repeat(6) { i ->
-            Box(
-                Modifier.size(14.dp).background(
-                    if (i < count) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                    CircleShape,
+    Box(Modifier.height(28.dp), contentAlignment = Alignment.Center) {
+        if (busy) {
+            androidx.compose.material3.CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 3.dp)
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.semantics { contentDescription = desc }) {
+                repeat(6) { i ->
+                    val filled = i < count
+                    val size by androidx.compose.animation.core.animateDpAsState(if (filled) 16.dp else 12.dp, label = "dot")
+                    Box(
+                        Modifier.size(16.dp), contentAlignment = Alignment.Center,
+                    ) {
+                        Box(
+                            Modifier.size(size).background(
+                                if (filled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                                CircleShape,
+                            )
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Phone-style keypad: 3 equal columns of round keys, sized to the screen (max 72 dp).
+ * Bottom row: backspace, 0, and a ✓ submit key that turns solid blue once 4+ digits are entered.
+ */
+@Composable
+private fun PinPad(enabled: Boolean, canSubmit: Boolean, onDigit: (Char) -> Unit, onBackspace: () -> Unit, onSubmit: () -> Unit) {
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        val gap = 20.dp
+        val key = minOf(72.dp, (maxWidth - gap * 2) / 3)
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            listOf("123", "456", "789").forEach { r ->
+                Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                    r.forEach { c -> PinKey(c.toString(), key, enabled) { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove); onDigit(c) } }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
+                val backDesc = stringResource(R.string.cd_backspace)
+                Box(
+                    Modifier.size(key).clip(CircleShape).clickable(enabled = enabled) { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove); onBackspace() }
+                        .semantics { contentDescription = backDesc; role = androidx.compose.ui.semantics.Role.Button },
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Icons.Rounded.Backspace, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(26.dp)) }
+                PinKey("0", key, enabled) { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove); onDigit('0') }
+                val okDesc = stringResource(R.string.ok)
+                val bg by androidx.compose.animation.animateColorAsState(
+                    if (canSubmit && enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant, label = "ok",
                 )
-            )
-        }
-    }
-}
-
-@Composable
-private fun PinPad(enabled: Boolean, onDigit: (Char) -> Unit, onBackspace: () -> Unit, onSubmit: () -> Unit) {
-    val rows = listOf("123", "456", "789")
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm), horizontalAlignment = Alignment.CenterHorizontally) {
-        rows.forEach { r ->
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                r.forEach { c -> PinKey(c.toString(), enabled) { onDigit(c) } }
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(72.dp), contentAlignment = Alignment.Center) {
-                IconButton(onClick = onBackspace, enabled = enabled, modifier = Modifier.size(56.dp)) {
-                    Icon(Icons.Rounded.Backspace, contentDescription = stringResource(R.string.cd_backspace))
-                }
-            }
-            PinKey("0", enabled) { onDigit('0') }
-            Box(Modifier.size(72.dp), contentAlignment = Alignment.Center) {
-                Button(onClick = onSubmit, enabled = enabled, modifier = Modifier.size(64.dp), shape = CircleShape) {
-                    Text(stringResource(R.string.ok))
-                }
+                val fg = if (canSubmit && enabled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                Box(
+                    Modifier.size(key).clip(CircleShape).background(bg).clickable(enabled = enabled && canSubmit) { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); onSubmit() }
+                        .semantics { contentDescription = okDesc; role = androidx.compose.ui.semantics.Role.Button },
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Icons.Rounded.Check, contentDescription = null, tint = fg, modifier = Modifier.size(30.dp)) }
             }
         }
     }
 }
 
 @Composable
-private fun PinKey(label: String, enabled: Boolean, onClick: () -> Unit) {
-    FilledTonalButton(
-        onClick = onClick, enabled = enabled, shape = CircleShape, modifier = Modifier.size(72.dp),
-        colors = androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface,
-        ),
+private fun PinKey(label: String, size: androidx.compose.ui.unit.Dp, enabled: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier.size(size).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f))
+            .clickable(enabled = enabled, onClick = onClick)
+            .semantics(mergeDescendants = true) { role = androidx.compose.ui.semantics.Role.Button },
+        contentAlignment = Alignment.Center,
     ) {
-        Text(label, style = MaterialTheme.typography.headlineSmall)
+        Text(label, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
     }
-    Spacer(Modifier.width(0.dp))
 }

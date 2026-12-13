@@ -31,6 +31,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Brand splash stays until the start screen is ready (max ~2.5 s), so there is no blank flash
+        val splash = androidx.core.splashscreen.SplashScreen.installSplashScreen(this)
+        val shownAt = android.os.SystemClock.uptimeMillis()
+        splash.setKeepOnScreenCondition { !com.smartexpense.pro.ui.StartupState.ready && android.os.SystemClock.uptimeMillis() - shownAt < 2_500 }
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         // Financial data: hide content from the recents screen and block screenshots/screen recording.

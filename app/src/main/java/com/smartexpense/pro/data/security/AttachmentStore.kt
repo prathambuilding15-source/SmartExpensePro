@@ -29,10 +29,14 @@ class AttachmentStore @Inject constructor(
         resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
             if (c.moveToFirst()) name = c.getString(0) ?: name
         }
-        val bytes = resolver.openInputStream(uri)?.use { it.readBytes() }
+        val raw = resolver.openInputStream(uri)?.use { it.readBytes() }
             ?: throw IllegalStateException("Cannot read selected file")
-        if (bytes.size > MAX_BYTES) throw AttachmentTooLargeException()
-        return Stored(writeEncrypted(bytes), name, mime, bytes.size.toLong())
+        // Large photos are shrunk first, so a 12 MB camera picture still fits and loads fast
+        if (raw.size > (if (mime.startsWith("image/")) MAX_IMAGE_INPUT_BYTES else MAX_BYTES)) throw AttachmentTooLargeException()
+        val r = ImageShrinker.shrink(raw, mime)
+        if (r.bytes.size > MAX_BYTES) throw AttachmentTooLargeException()
+        if (r.shrunk && !name.endsWith(".jpg", true) && !name.endsWith(".jpeg", true)) name = name.substringBeforeLast('.') + ".jpg"
+        return Stored(writeEncrypted(r.bytes), name, r.mime, r.bytes.size.toLong())
     }
 
     fun writeEncrypted(plain: ByteArray): String {
@@ -68,6 +72,7 @@ class AttachmentStore @Inject constructor(
 
     companion object {
         const val MAX_BYTES = 10 * 1024 * 1024
+        const val MAX_IMAGE_INPUT_BYTES = 30 * 1024 * 1024
         const val SHARE_KEEP_MS = 30 * 60_000L
     }
 }

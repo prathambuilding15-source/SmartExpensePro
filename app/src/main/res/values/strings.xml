@@ -6,6 +6,7 @@
     <string name="active">Active</string>
     <string name="add">Add</string>
     <string name="add_expense">Add expense</string>
+    <string name="add_first_entry">Add your first entry</string>
     <string name="add_income">Add income</string>
     <string name="add_person">Add person</string>
     <string name="add_subcategory_to">Add subcategory to %1$s</string>
@@ -250,6 +251,7 @@
     <string name="next_due">Next %1$s</string>
     <string name="no_budgets">No budgets set</string>
     <string name="no_data_period">No data for this period</string>
+    <string name="no_entries_yet">No entries yet for this period</string>
     <string name="no_gst">No GST</string>
     <string name="no_items">Nothing here yet</string>
     <string name="no_matching_transactions">No transactions match your filters</string>

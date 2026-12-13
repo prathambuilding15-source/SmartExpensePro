@@ -4,6 +4,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
@@ -82,7 +83,9 @@ class AppSmokeTest {
                 tapScrolled(s(R.string.create_account))
             } else {
                 listOf("2", "5", "8", "0").forEach { tap(it) }
-                tap(s(R.string.ok))
+                rule.onAllNodesWithContentDescription(s(R.string.ok)).onFirst()
+                    .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+                rule.waitForIdle()
             }
             waitFor(s(R.string.tab_transactions), 40_000)
             settle()

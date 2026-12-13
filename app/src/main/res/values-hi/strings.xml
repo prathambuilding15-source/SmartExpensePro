@@ -6,6 +6,7 @@
     <string name="active">सक्रिय</string>
     <string name="add">जोड़ें</string>
     <string name="add_expense">खर्च जोड़ें</string>
+    <string name="add_first_entry">अपनी पहली प्रविष्टि जोड़ें</string>
     <string name="add_income">आय जोड़ें</string>
     <string name="add_person">व्यक्ति जोड़ें</string>
     <string name="add_subcategory_to">%1$s में उपश्रेणी जोड़ें</string>
@@ -249,6 +250,7 @@
     <string name="next_due">अगला %1$s</string>
     <string name="no_budgets">कोई बजट तय नहीं</string>
     <string name="no_data_period">इस अवधि का कोई डेटा नहीं</string>
+    <string name="no_entries_yet">इस अवधि में अभी कोई प्रविष्टि नहीं</string>
     <string name="no_gst">GST नहीं</string>
     <string name="no_items">अभी यहाँ कुछ नहीं</string>
     <string name="no_matching_transactions">आपके फ़िल्टर से कोई लेन-देन मेल नहीं खाता</string>

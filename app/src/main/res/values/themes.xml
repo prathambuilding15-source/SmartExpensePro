@@ -7,4 +7,12 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="colorPrimary">@color/brand_primary</item>
     </style>
+
+    <!-- Launch screen (Android 12+ system splash, back-ported to Android 8+): navy brand screen
+         with the app icon, shown until the app knows whether to open Setup or Login. -->
+    <style name="Theme.SmartExpensePro.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/launcher_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.SmartExpensePro</item>
+    </style>
 </resources>

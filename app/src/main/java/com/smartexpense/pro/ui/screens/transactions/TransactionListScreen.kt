@@ -33,6 +33,12 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.smartexpense.pro.ui.components.ShimmerRow
+import androidx.compose.material.icons.rounded.ReceiptLong
+import kotlinx.coroutines.flow.flowOn
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -125,8 +131,12 @@ data class TxFilter(
     }
 }
 
+/** One day in the list, worked out in the background (not while drawing). */
+data class DayGroup(val day: java.time.LocalDate, val rows: List<TxRow>, val net: Long)
+
 data class TxListState(
     val rows: List<TxRow> = emptyList(),
+    val days: List<DayGroup> = emptyList(),
     val totalIncome: Long = 0,
     val totalExpense: Long = 0,
     val loading: Boolean = true,
@@ -154,11 +164,15 @@ class TransactionListViewModel @Inject constructor(
         val counted = list.filter { it.tx.status == ApprovalStatus.APPROVED }
         TxListState(
             rows = list,
+            days = list.groupBy { DateRanges.toLocalDate(it.tx.date) }.map { (d, rs) ->
+                DayGroup(d, rs, rs.filter { it.tx.status == ApprovalStatus.APPROVED }.sumOf { if (it.tx.type == TxType.INCOME) it.tx.amount else -it.tx.amount })
+            },
             totalIncome = counted.filter { it.tx.type == TxType.INCOME }.sumOf { it.tx.amount },
             totalExpense = counted.filter { it.tx.type == TxType.EXPENSE }.sumOf { it.tx.amount },
             loading = false,
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), TxListState())
+    }.flowOn(kotlinx.coroutines.Dispatchers.Default) // filtering, sorting, totals and grouping off the UI thread
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), TxListState())
 
     val canAdd: Boolean get() = session.has(Permission.CREATE_TRANSACTION)
 
@@ -173,6 +187,11 @@ fun TransactionListScreen(navigate: (String) -> Unit, vm: TransactionListViewMod
     val p by vm.period.collectAsStateWithLifecycle()
     var showFilters by remember { mutableStateOf(false) }
     var showSort by remember { mutableStateOf(false) }
+    // Show long lists in pages: first 60 entries, 60 more each time the user nears the end
+    var limit by rememberSaveable(s.rows.size, p, f) { mutableStateOf(PAGE) }
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val nearEnd by remember { derivedStateOf { val info = listState.layoutInfo; (info.visibleItemsInfo.lastOrNull()?.index ?: 0) >= info.totalItemsCount - 4 } }
+    LaunchedEffect(nearEnd, s.rows.size) { if (nearEnd && limit < s.rows.size) limit += PAGE }
 
     Scaffold(
         topBar = {
@@ -197,7 +216,7 @@ fun TransactionListScreen(navigate: (String) -> Unit, vm: TransactionListViewMod
             }
         },
     ) { pad ->
-        LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(horizontal = Spacing.screen, vertical = Spacing.sm), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        LazyColumn(Modifier.fillMaxSize().padding(pad), state = listState, contentPadding = PaddingValues(horizontal = Spacing.screen, vertical = Spacing.sm), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             item {
                 OutlinedTextField(
                     value = f.query, onValueChange = { q -> vm.update { it.copy(query = q) } },
@@ -224,40 +243,49 @@ fun TransactionListScreen(navigate: (String) -> Unit, vm: TransactionListViewMod
                 }
                 Text(stringResource(R.string.results_count, s.rows.size), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            if (!s.loading && s.rows.isEmpty()) item { EmptyState(R.string.no_matching_transactions) }
-            val byDay = s.rows.groupBy { DateRanges.toLocalDate(it.tx.date) }
-            byDay.forEach { (day, dayRows) ->
-                item(key = "h$day") { DayHeader(day, dayRows) }
-                item(key = "g$day") {
+            if (s.loading) items(6) { ShimmerRow() }
+            if (!s.loading && s.rows.isEmpty()) item {
+                if (f.activeCount > 0 || f.query.isNotEmpty() || f.type != null || f.personalOnly) EmptyState(R.string.no_matching_transactions, icon = Icons.Rounded.Search)
+                else EmptyState(R.string.no_entries_yet, icon = Icons.Rounded.ReceiptLong, actionLabel = if (vm.canAdd) R.string.add_first_entry else null, onAction = { navigate(Routes.txEdit()) })
+            }
+            var shown = 0
+            for (g in s.days) {
+                if (shown >= limit) break
+                val dayRows = if (shown + g.rows.size > limit) g.rows.take(limit - shown) else g.rows
+                shown += dayRows.size
+                item(key = "h${g.day}", contentType = "header") { DayHeader(g.day, g.net) }
+                item(key = "g${g.day}", contentType = "day") {
                     androidx.compose.material3.Card(
                         colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
                         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         shape = MaterialTheme.shapes.large,
+                        modifier = Modifier.animateItem(),
                     ) {
                         Column(Modifier.padding(horizontal = Spacing.lg)) {
                             dayRows.forEachIndexed { i, r ->
                                 if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(start = 56.dp))
-                                TxListItem(r, onClick = { navigate(Routes.txDetail(r.tx.id)) }, showDate = false)
+                                androidx.compose.runtime.key(r.tx.id) {
+                                    TxListItem(r, onClick = { navigate(Routes.txDetail(r.tx.id)) }, showDate = false)
+                                }
                             }
                         }
                     }
                 }
             }
+            if (shown < s.rows.size) item(key = "more") { ShimmerRow() }
             item { Spacer(Modifier.height(80.dp)) }
         }
     }
 }
 
 @Composable
-private fun DayHeader(day: java.time.LocalDate, rows: List<TxRow>) {
+private fun DayHeader(day: java.time.LocalDate, net: Long) {
     val today = java.time.LocalDate.now(DateRanges.zone)
     val label = when (day) {
         today -> stringResource(R.string.period_today)
         today.minusDays(1) -> stringResource(R.string.period_yesterday)
         else -> DateRanges.formatDate(DateRanges.startOfDay(day))
     }
-    val approved = rows.filter { it.tx.status == ApprovalStatus.APPROVED }
-    val net = approved.sumOf { if (it.tx.type == TxType.INCOME) it.tx.amount else -it.tx.amount }
     Row(Modifier.fillMaxWidth().padding(top = Spacing.md, start = Spacing.xs, end = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f).semantics { heading() })
         Text(
@@ -276,6 +304,8 @@ private fun TotalTile(label: String, value: Long, color: androidx.compose.ui.gra
         }
     }
 }
+
+private const val PAGE = 60
 
 private fun sortLabel(o: SortOrder) = when (o) {
     SortOrder.DATE_DESC -> R.string.sort_newest
@@ -328,7 +358,7 @@ fun OutstandingScreen(onBack: () -> Unit, navigate: (String) -> Unit, vm: Outsta
             Text(stringResource(R.string.total_due), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
             AmountText(list.sumOf { it.tx.amount - it.paidAmount }, tab)
         }
-        LazyColumn(contentPadding = PaddingValues(horizontal = Spacing.lg)) {
+        LazyColumn(contentPadding = PaddingValues(start = Spacing.screen, end = Spacing.screen, bottom = 88.dp)) {
             if (list.isEmpty()) item { EmptyState(R.string.nothing_outstanding) }
             items(list, key = { it.tx.id }) { r -> TxListItem(r, onClick = { navigate(Routes.txDetail(r.tx.id)) }) }
         }
@@ -350,7 +380,7 @@ fun TrashScreen(onBack: () -> Unit, vm: TrashViewModel = hiltViewModel()) {
     var confirmPurge by remember { mutableStateOf<Long?>(null) }
     Column(Modifier.fillMaxSize()) {
         AppTopBar(stringResource(R.string.trash), onBack = onBack)
-        LazyColumn(contentPadding = PaddingValues(horizontal = Spacing.lg)) {
+        LazyColumn(contentPadding = PaddingValues(start = Spacing.screen, end = Spacing.screen, bottom = 88.dp)) {
             if (rows?.isEmpty() == true) item { EmptyState(R.string.trash_empty) }
             items(rows.orEmpty(), key = { it.tx.id }) { r ->
                 Row(verticalAlignment = Alignment.CenterVertically) {

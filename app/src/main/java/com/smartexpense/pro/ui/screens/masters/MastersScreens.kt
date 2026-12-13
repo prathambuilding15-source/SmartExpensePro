@@ -117,7 +117,7 @@ fun CategoriesScreen(onBack: () -> Unit, vm: MastersViewModel = hiltViewModel())
     val parents = all.filter { it.parentId == null && it.type == type }
 
     MasterScaffold(stringResource(R.string.categories), onBack, onAdd = { editing = CategoryEntity(name = "", type = type, colorArgb = CATEGORY_COLORS[parents.size % CATEGORY_COLORS.size]) }) { pad ->
-        LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(horizontal = Spacing.lg)) {
+        LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(start = Spacing.screen, end = Spacing.screen, bottom = 88.dp)) {
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = Spacing.sm)) {
                     FilterChip(selected = type == TxType.EXPENSE, onClick = { type = TxType.EXPENSE }, label = { Text(stringResource(R.string.expense)) })
@@ -179,7 +179,7 @@ private fun CategoryDialog(initial: CategoryEntity, onSave: (CategoryEntity) -> 
                             val desc = stringResource(R.string.cd_color_n, i + 1)
                             Surface(
                                 color = Color(c.toInt()), shape = CircleShape,
-                                modifier = Modifier.size(40.dp).clickable { color = c }.semantics { contentDescription = desc; selected = color == c },
+                                modifier = Modifier.size(48.dp).clickable { color = c }.semantics { contentDescription = desc; selected = color == c },
                             ) {
                                 if (color == c) Icon(Icons.Rounded.Check, contentDescription = null, tint = Color.White, modifier = Modifier.padding(8.dp))
                             }
@@ -201,7 +201,7 @@ fun PaymentMethodsScreen(onBack: () -> Unit, vm: MastersViewModel = hiltViewMode
     var editing by remember { mutableStateOf<PaymentMethodEntity?>(null) }
     var deleting by remember { mutableStateOf<PaymentMethodEntity?>(null) }
     MasterScaffold(stringResource(R.string.payment_methods), onBack, onAdd = { editing = PaymentMethodEntity(name = "", kind = PaymentKind.CASH) }) { pad ->
-        LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(horizontal = Spacing.lg)) {
+        LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(start = Spacing.screen, end = Spacing.screen, bottom = 88.dp)) {
             if (list.isEmpty()) item { EmptyState(R.string.no_items) }
             items(list, key = { it.id }) { m ->
                 ListItem(
@@ -262,7 +262,7 @@ fun PartiesScreen(onBack: () -> Unit, vm: MastersViewModel = hiltViewModel()) {
     var deleting by remember { mutableStateOf<PartyEntity?>(null) }
     val shown = list.filter { it.kind == kind }
     MasterScaffold(stringResource(R.string.parties), onBack, onAdd = { editing = PartyEntity(name = "", kind = kind) }) { pad ->
-        LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(horizontal = Spacing.lg)) {
+        LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(start = Spacing.screen, end = Spacing.screen, bottom = 88.dp)) {
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = Spacing.sm)) {
                     PartyKind.entries.forEach { k -> FilterChip(selected = kind == k, onClick = { kind = k }, label = { Text(partyKindLabel(k)) }) }
@@ -331,7 +331,7 @@ fun BudgetsScreen(onBack: () -> Unit, vm: MastersViewModel = hiltViewModel()) {
     var editing by remember { mutableStateOf<BudgetEntity?>(null) }
     val names = cats.associate { it.id to it.name }
     MasterScaffold(stringResource(R.string.budgets), onBack, onAdd = { editing = BudgetEntity(monthlyLimit = 0) }) { pad ->
-        LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(horizontal = Spacing.lg)) {
+        LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(start = Spacing.screen, end = Spacing.screen, bottom = 88.dp)) {
             item { Text(stringResource(R.string.budgets_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = Spacing.sm)) }
             if (budgets.isEmpty()) item { EmptyState(R.string.no_budgets) }
             items(budgets, key = { it.id }) { b ->

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -117,6 +118,8 @@ import com.smartexpense.pro.ui.theme.Spacing
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import com.smartexpense.pro.ui.components.shimmer
+import kotlinx.coroutines.async
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -194,8 +197,12 @@ class ReportsViewModel @Inject constructor(
         _state.update { it.copy(loading = true) }
         job = launchSafe(onError = { _state.update { s -> s.copy(loading = false) } }) {
             val s = _state.value
-            val records = repo.reportRecords(s.range)
-            val previous = repo.reportRecords(DateRanges.previous(s.range))
+            // Current and previous period are read in parallel
+            val (records, previous) = kotlinx.coroutines.coroutineScope {
+                val cur = async(Dispatchers.IO) { repo.reportRecords(s.range) }
+                val prev = async(Dispatchers.IO) { repo.reportRecords(DateRanges.previous(s.range)) }
+                cur.await() to prev.await()
+            }
             val needsPayments = s.type in setOf(ReportType.CASH_FLOW, ReportType.BANK, ReportType.UPI)
             val payments = if (needsPayments) repo.payments(DateRange(0, s.range.end)) else emptyList()
             val methods = if (needsPayments) repo.paymentMethods() else emptyList()
@@ -354,7 +361,18 @@ fun ReportsScreen(vm: ReportsViewModel = hiltViewModel()) {
                 }
             }
             if (s.type == ReportType.BUILDER) item { BuilderPanel(s.spec, vm) }
-            if (s.loading) item { androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth()) }
+            if (s.loading && s.table != null) item { androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth()) }
+            if (s.loading && s.table == null) item {
+                // Placeholder figures while the first report is worked out
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    repeat(2) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                            repeat(2) { Box(Modifier.weight(1f).height(72.dp).then(Modifier.shimmer(MaterialTheme.shapes.medium))) }
+                        }
+                    }
+                    repeat(3) { com.smartexpense.pro.ui.components.ShimmerRow() }
+                }
+            }
             val t = s.table
             if (t == null) {
                 if (!s.loading) item { EmptyState(R.string.no_data_period) }
@@ -408,7 +426,7 @@ private fun ReportPickerSheet(current: ReportType, onPick: (ReportType) -> Unit,
                     Row(
                         Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
                             .background(if (sel) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent)
-                            .clickable { onPick(t) }.padding(horizontal = Spacing.sm, vertical = 10.dp),
+                            .clickable { onPick(t) }.heightIn(min = Spacing.minTouch).padding(horizontal = Spacing.sm, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         IconBadge(reportIcon(t), tint = MaterialTheme.colorScheme.primary, container = MaterialTheme.colorScheme.primaryContainer, size = 36)

@@ -6,6 +6,7 @@
     <string name="active">સક્રિય</string>
     <string name="add">ઉમેરો</string>
     <string name="add_expense">ખર્ચ ઉમેરો</string>
+    <string name="add_first_entry">તમારી પહેલી એન્ટ્રી ઉમેરો</string>
     <string name="add_income">આવક ઉમેરો</string>
     <string name="add_person">વ્યક્તિ ઉમેરો</string>
     <string name="add_subcategory_to">%1$s માં પેટા શ્રેણી ઉમેરો</string>
@@ -249,6 +250,7 @@
     <string name="next_due">આગળનું %1$s</string>
     <string name="no_budgets">કોઈ બજેટ નક્કી નથી</string>
     <string name="no_data_period">આ સમયગાળાનો કોઈ ડેટા નથી</string>
+    <string name="no_entries_yet">આ સમયગાળામાં હજુ કોઈ એન્ટ્રી નથી</string>
     <string name="no_gst">GST નહીં</string>
     <string name="no_items">હજુ અહીં કંઈ નથી</string>
     <string name="no_matching_transactions">તમારા ફિલ્ટર સાથે કોઈ વ્યવહાર મેળ ખાતો નથી</string>
