@@ -46,6 +46,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.windowInsetsPadding
 import com.smartexpense.pro.ui.readableWidth
 import androidx.compose.ui.semantics.role
 import androidx.compose.material.icons.rounded.Check
@@ -162,6 +163,7 @@ fun SplashScreen(onSetup: () -> Unit, onLogin: () -> Unit, vm: AuthViewModel = h
     Box(Modifier.fillMaxSize().background(com.smartexpense.pro.ui.theme.AppTheme.finance.heroContainer))
 }
 
+
 @Composable
 private fun BrandHeader(subtitle: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
@@ -192,7 +194,7 @@ fun SetupScreen(onDone: () -> Unit, onRestored: () -> Unit = {}, vm: AuthViewMod
     }
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.xl).readableWidth(560.dp),
+        Modifier.fillMaxSize().windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.statusBars).verticalScroll(rememberScrollState()).padding(Spacing.xl).readableWidth(560.dp),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         BrandHeader(stringResource(R.string.setup_subtitle))
@@ -323,7 +325,7 @@ fun LoginScreen(onLoggedIn: () -> Unit, vm: AuthViewModel = hiltViewModel()) {
 
     if (window.twoPane) {
         // Tablet / foldable / phone landscape: brand on the left, profiles and keypad on the right
-        Row(Modifier.fillMaxSize().background(navy)) {
+        Row(Modifier.fillMaxSize().background(navy).windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.statusBars)) {
             Box(Modifier.weight(1f).fillMaxSize(), contentAlignment = Alignment.Center) { brand(window.isShort) }
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainerLowest,
@@ -334,7 +336,7 @@ fun LoginScreen(onLoggedIn: () -> Unit, vm: AuthViewModel = hiltViewModel()) {
             }
         }
     } else {
-        Column(Modifier.fillMaxSize().background(navy)) {
+        Column(Modifier.fillMaxSize().background(navy).windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.statusBars)) {
             brand(window.isShort)
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainerLowest,

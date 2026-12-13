@@ -64,6 +64,8 @@ fun AppTopBar(title: String, onBack: (() -> Unit)? = null, actions: @Composable 
         },
         actions = { actions() },
         colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+        // The app's root Scaffold already keeps content below the status bar: don't add it twice
+        windowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
     )
 }
 

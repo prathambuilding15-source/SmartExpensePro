@@ -16,6 +16,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.size
@@ -158,11 +159,17 @@ fun AppRoot(appVm: AppViewModel) {
             }
         },
     ) { padding ->
-        androidx.compose.foundation.layout.Row(Modifier.fillMaxSize().padding(padding)) {
+        val dir = androidx.compose.ui.platform.LocalLayoutDirection.current
+        // Sign-in screens paint their navy header under the status bar themselves
+        val topPad = if (route == null || route in Routes.PUBLIC) 0.dp else padding.calculateTopPadding()
+        val startPad = if (useRail) 0.dp else padding.calculateStartPadding(dir)
+        androidx.compose.foundation.layout.Row(Modifier.fillMaxSize().padding(bottom = padding.calculateBottomPadding(), end = padding.calculateEndPadding(dir))) {
             if (useRail) {
                 androidx.compose.material3.NavigationRail(
                     containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerLowest,
-                    windowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
+                    // Rail runs edge to edge: it handles the status bar / side cut-out itself
+                    windowInsets = androidx.compose.foundation.layout.WindowInsets.systemBars.union(androidx.compose.foundation.layout.WindowInsets.displayCutout)
+                        .only(androidx.compose.foundation.layout.WindowInsetsSides.Top + androidx.compose.foundation.layout.WindowInsetsSides.Start),
                     header = {
                         androidx.compose.material3.Surface(
                             color = com.smartexpense.pro.ui.theme.AppTheme.finance.heroContainer,
@@ -198,7 +205,10 @@ fun AppRoot(appVm: AppViewModel) {
             }
             // Content: centred with a comfortable maximum width on tablets (no stretched rows/forms)
             Box(
-                Modifier.weight(1f).fillMaxHeight().background(androidx.compose.material3.MaterialTheme.colorScheme.background),
+                Modifier.weight(1f).fillMaxHeight().background(androidx.compose.material3.MaterialTheme.colorScheme.background)
+                    .padding(top = topPad, start = startPad)
+                    // Tell inner screens these insets are already handled (no double gaps)
+                    .consumeWindowInsets(androidx.compose.foundation.layout.PaddingValues(top = topPad, start = startPad, bottom = padding.calculateBottomPadding(), end = padding.calculateEndPadding(dir))),
                 contentAlignment = androidx.compose.ui.Alignment.TopCenter,
             ) {
                 Box(Modifier.fillMaxHeight().widthIn(max = maxContentWidth(route))) {

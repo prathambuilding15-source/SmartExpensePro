@@ -99,7 +99,7 @@ fun DashboardScreen(navigate: (String) -> Unit, vm: DashboardViewModel = hiltVie
     if (s.loading) { LoadingBox(); return }
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
         if (maxWidth >= 720.dp) {
-            // Tablets / unfolded foldables: two columns of cards; summary and quick actions span both
+            // Tablets / unfolded foldables / landscape: two columns of cards (summary beside quick actions)
             androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid(
                 columns = androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.Fixed(2),
                 modifier = Modifier.fillMaxSize(),
@@ -109,11 +109,7 @@ fun DashboardScreen(navigate: (String) -> Unit, vm: DashboardViewModel = hiltVie
             ) {
                 item(key = "header", span = androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan.FullLine) { Header(s, onCustomize = { navigate(Routes.CUSTOMIZE) }) }
                 s.widgets.visible.forEach { w ->
-                    val full = w == DashboardWidget.SUMMARY || w == DashboardWidget.QUICK_ACTIONS
-                    item(
-                        key = w.name,
-                        span = if (full) androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan.FullLine else androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan.SingleLane,
-                    ) { Widget(w, s, navigate, vm) }
+                    item(key = w.name) { Widget(w, s, navigate, vm) }
                 }
             }
         } else {

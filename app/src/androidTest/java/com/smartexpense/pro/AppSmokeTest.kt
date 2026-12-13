@@ -235,7 +235,10 @@ class AppSmokeTest {
                     tab(R.string.tab_reports); rule.waitUntil(20_000) { exists(s(R.string.net_balance)) || exists(s(R.string.group_by)) || exists(s(R.string.no_data_period)) }; shot("${name}_3_reports")
                     tab(R.string.tab_more); shot("${name}_4_more")
                     tab(R.string.tab_dashboard)
-                    tap(s(R.string.add_expense)); waitFor(s(R.string.title_field)); shot("${name}_5_add_expense")
+                    scrollTo(s(R.string.add_expense))
+                    rule.onAllNodes(hasText(s(R.string.add_expense)) and hasClickAction()).onFirst()
+                        .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+                    waitFor(s(R.string.title_field)); shot("${name}_5_add_expense")
                     Espresso.pressBack(); settle()
                     waitFor(s(R.string.tab_dashboard))
                 }
