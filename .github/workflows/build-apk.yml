@@ -75,7 +75,9 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          # Large (tablet-size) screen: the smoke test shrinks it to phone and foldable sizes and
+          # rotates it, to check every layout. Shrinking is always allowed; growing is not.
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -skin 1600x2560
           script: |
             chmod +x gradlew scripts/release-smoke.sh scripts/print-test-failures.sh scripts/pull-samples.sh
             ./gradlew :app:kspDebugKotlin --rerun

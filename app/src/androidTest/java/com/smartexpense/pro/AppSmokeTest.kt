@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.printToString
@@ -79,13 +80,20 @@ class AppSmokeTest {
         settle()
     }
 
+    private fun scrollToTop() {
+        runCatching { rule.onAllNodes(androidx.compose.ui.test.hasScrollAction()).onFirst().performScrollToIndex(0) }
+        settle()
+    }
+
     private fun shell(cmd: String) {
         val pfd = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(cmd)
         android.os.ParcelFileDescriptor.AutoCloseInputStream(pfd).use { it.readBytes() }
     }
 
     /** Changes the emulator screen like rotating, unfolding a foldable or using a tablet. */
-    private fun screen(w: Int, h: Int, dpi: Int) {
+    private fun screen(w: Int, h: Int, dpi: Int, landscape: Boolean = false) {
+        shell("settings put system accelerometer_rotation 0")
+        shell("settings put system user_rotation ${if (landscape) 1 else 0}")
         shell("wm size ${w}x$h"); shell("wm density $dpi")
         Thread.sleep(3000) // activity is recreated for the new size
         settle()
@@ -109,6 +117,7 @@ class AppSmokeTest {
                 rule.waitForIdle()
             }
         }
+        step("phone screen") { screen(1080, 2340, 440) } // emulator boots tablet-size; run the flow on a phone
         step("setup or login") {
             if (exists(s(R.string.create_account))) {
                 field(s(R.string.business_name), "Smoke Test Traders")
@@ -207,18 +216,22 @@ class AppSmokeTest {
         }
         // Phone, phone landscape, unfolded foldable, tablet portrait and landscape: the app must keep
         // working (still signed in, no crash) and every main screen is captured for review.
+        // name -> (width px, height px, dpi, landscape). dp = px * 160 / dpi
+        data class Size(val w: Int, val h: Int, val dpi: Int, val land: Boolean)
         val sizes = listOf(
-            Triple("phone", Triple(1080, 2340, 440), 0), Triple("phone_land", Triple(2340, 1080, 440), 0),
-            Triple("fold_open", Triple(1840, 2208, 420), 0), Triple("tablet", Triple(1600, 2560, 320), 0),
-            Triple("tablet_land", Triple(2560, 1600, 320), 0),
+            "phone" to Size(1080, 2340, 440, false),       // 393 x 851 dp
+            "phone_land" to Size(1080, 2340, 440, true),   // 851 x 393 dp
+            "fold_open" to Size(1472, 1766, 336, false),   // 701 x 841 dp (unfolded foldable)
+            "tablet" to Size(1600, 2560, 320, false),      // 800 x 1280 dp
+            "tablet_land" to Size(1600, 2560, 320, true),  // 1280 x 800 dp
         )
         try {
-            sizes.forEach { (name, dims, _) ->
+            sizes.forEach { (name, z) ->
                 step("layout $name") {
-                    screen(dims.first, dims.second, dims.third)
+                    screen(z.w, z.h, z.dpi, z.land)
                     waitFor(s(R.string.tab_dashboard), 20_000) // still signed in after the size change
                     tab(R.string.tab_dashboard); shot("${name}_1_dashboard")
-                    tab(R.string.tab_transactions); waitFor("Smoke rent"); shot("${name}_2_transactions")
+                    tab(R.string.tab_transactions); scrollTo("Smoke rent"); waitFor("Smoke rent"); scrollToTop(); shot("${name}_2_transactions")
                     tab(R.string.tab_reports); rule.waitUntil(20_000) { exists(s(R.string.net_balance)) || exists(s(R.string.group_by)) || exists(s(R.string.no_data_period)) }; shot("${name}_3_reports")
                     tab(R.string.tab_more); shot("${name}_4_more")
                     tab(R.string.tab_dashboard)
@@ -231,14 +244,14 @@ class AppSmokeTest {
                 tab(R.string.tab_more)
                 scrollTo(s(R.string.logout)); tap(s(R.string.logout)); settle()
                 waitFor(s(R.string.choose_profile), 20_000)
-                sizes.forEach { (name, dims, _) ->
-                    screen(dims.first, dims.second, dims.third)
+                sizes.forEach { (name, z) ->
+                    screen(z.w, z.h, z.dpi, z.land)
                     waitFor(s(R.string.choose_profile), 20_000)
                     shot("${name}_0_login")
                 }
             }
         } finally {
-            shell("wm size reset"); shell("wm density reset")
+            shell("wm size reset"); shell("wm density reset"); shell("settings put system user_rotation 0")
         }
     }
 }
