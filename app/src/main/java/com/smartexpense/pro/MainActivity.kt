@@ -1,6 +1,7 @@
 package com.smartexpense.pro
 
 import android.os.Bundle
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -32,7 +33,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Brand splash stays until the start screen is ready (max ~2.5 s), so there is no blank flash
-        val splash = androidx.core.splashscreen.SplashScreen.installSplashScreen(this)
+        val splash = installSplashScreen()
         val shownAt = android.os.SystemClock.uptimeMillis()
         splash.setKeepOnScreenCondition { !com.smartexpense.pro.ui.StartupState.ready && android.os.SystemClock.uptimeMillis() - shownAt < 2_500 }
         super.onCreate(savedInstanceState)
