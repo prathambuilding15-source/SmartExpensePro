@@ -281,22 +281,24 @@ fun LoginScreen(onLoggedIn: () -> Unit, vm: AuthViewModel = hiltViewModel()) {
             Text(stringResource(R.string.login_subtitle), style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.75f), textAlign = TextAlign.Center)
         }
     }
+    // Phone landscape: profiles move to the left (navy) side so the right side is just the PIN pad
+    val profilesLeft = window.twoPane && window.isShort
+    val profiles: @Composable (Boolean) -> Unit = { onDark ->
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.md), modifier = Modifier.fillMaxWidth()) {
+            items(list, key = { it.id }) { u ->
+                ProfileAvatar(u, selected?.id == u.id, onDark) { selectedId = u.id; pin = ""; vm.clearError() }
+            }
+        }
+    }
     val panel: @Composable (Modifier) -> Unit = { mod ->
         Column(
             mod.verticalScroll(rememberScrollState()).padding(horizontal = Spacing.xl, vertical = if (window.isShort) Spacing.sm else Spacing.xl).readableWidth(460.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(if (window.isShort) Spacing.xs else Spacing.lg),
         ) {
-                // Short screens (phone landscape): smaller label so profiles + keypad fit on one screen
-                Text(
-                    stringResource(R.string.choose_profile),
-                    style = if (window.isShort) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.md), modifier = Modifier.fillMaxWidth()) {
-                    items(list, key = { it.id }) { u ->
-                        ProfileAvatar(u, selected?.id == u.id) { selectedId = u.id; pin = ""; vm.clearError() }
-                    }
+                if (!profilesLeft) {
+                    Text(stringResource(R.string.choose_profile), style = MaterialTheme.typography.titleSmall, modifier = Modifier.fillMaxWidth())
+                    profiles(false)
                 }
                 if (selected != null) {
                     val submit = {
@@ -332,7 +334,17 @@ fun LoginScreen(onLoggedIn: () -> Unit, vm: AuthViewModel = hiltViewModel()) {
     if (window.twoPane) {
         // Tablet / foldable / phone landscape: brand on the left, profiles and keypad on the right
         Row(Modifier.fillMaxSize().background(navy).windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.statusBars)) {
-            Box(Modifier.weight(1f).fillMaxSize(), contentAlignment = Alignment.Center) { brand(window.isShort) }
+            Box(Modifier.weight(1f).fillMaxSize(), contentAlignment = Alignment.Center) {
+                Column(Modifier.verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+                    brand(window.isShort)
+                    if (profilesLeft) {
+                        Column(Modifier.padding(horizontal = Spacing.xl)) {
+                            Text(stringResource(R.string.choose_profile), style = MaterialTheme.typography.titleSmall, color = Color.White, modifier = Modifier.padding(bottom = Spacing.sm))
+                            profiles(true)
+                        }
+                    }
+                }
+            }
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainerLowest,
                 shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp),
@@ -354,7 +366,7 @@ fun LoginScreen(onLoggedIn: () -> Unit, vm: AuthViewModel = hiltViewModel()) {
 }
 
 @Composable
-private fun ProfileAvatar(u: UserEntity, selected: Boolean, onClick: () -> Unit) {
+private fun ProfileAvatar(u: UserEntity, selected: Boolean, onDark: Boolean = false, onClick: () -> Unit) {
     val initials = u.displayName.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.take(2).joinToString("") { it.take(1).uppercase() }
     Column(
         Modifier.width(76.dp).clip(MaterialTheme.shapes.medium).clickable(onClick = onClick).padding(vertical = 4.dp)
@@ -372,8 +384,8 @@ private fun ProfileAvatar(u: UserEntity, selected: Boolean, onClick: () -> Unit)
             }
         }
         Spacer(Modifier.height(6.dp))
-        Text(u.displayName, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-        Text(roleLabel(u.role), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        Text(u.displayName, style = MaterialTheme.typography.labelLarge, color = if (onDark) Color.White else MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        Text(roleLabel(u.role), style = MaterialTheme.typography.labelSmall, color = if (onDark) Color.White.copy(alpha = 0.7f) else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
     }
 }
 
