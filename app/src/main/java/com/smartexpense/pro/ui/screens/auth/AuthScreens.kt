@@ -283,11 +283,16 @@ fun LoginScreen(onLoggedIn: () -> Unit, vm: AuthViewModel = hiltViewModel()) {
     }
     val panel: @Composable (Modifier) -> Unit = { mod ->
         Column(
-            mod.verticalScroll(rememberScrollState()).padding(horizontal = Spacing.xl, vertical = if (window.isShort) Spacing.md else Spacing.xl).readableWidth(460.dp),
+            mod.verticalScroll(rememberScrollState()).padding(horizontal = Spacing.xl, vertical = if (window.isShort) Spacing.sm else Spacing.xl).readableWidth(460.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(if (window.isShort) Spacing.sm else Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(if (window.isShort) Spacing.xs else Spacing.lg),
         ) {
-                Text(stringResource(R.string.choose_profile), style = MaterialTheme.typography.titleSmall, modifier = Modifier.fillMaxWidth())
+                // Short screens (phone landscape): smaller label so profiles + keypad fit on one screen
+                Text(
+                    stringResource(R.string.choose_profile),
+                    style = if (window.isShort) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.fillMaxWidth(),
+                )
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.md), modifier = Modifier.fillMaxWidth()) {
                     items(list, key = { it.id }) { u ->
                         ProfileAvatar(u, selected?.id == u.id) { selectedId = u.id; pin = ""; vm.clearError() }
@@ -303,7 +308,7 @@ fun LoginScreen(onLoggedIn: () -> Unit, vm: AuthViewModel = hiltViewModel()) {
                     }
                     PinDots(pin.length, busy)
                     // Fixed-height message line: the keypad never jumps when an error appears
-                    Box(Modifier.fillMaxWidth().heightIn(min = 40.dp), contentAlignment = Alignment.Center) {
+                    Box(Modifier.fillMaxWidth().heightIn(min = if (window.isShort) 20.dp else 40.dp), contentAlignment = Alignment.Center) {
                         val msg = lockedUntil?.let { stringResource(R.string.err_locked_until, it) } ?: errorRes?.let { stringResource(it) }
                         if (msg != null) Text(msg, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive })
                     }
@@ -410,8 +415,8 @@ private fun PinPad(enabled: Boolean, canSubmit: Boolean, onDigit: (Char) -> Unit
         val short = com.smartexpense.pro.ui.LocalWindowInfo.current.isShort
         val gap = if (short) 16.dp else 20.dp
         // Width-based, and smaller on short screens (phone landscape) so the keypad fits without scrolling
-        val key = minOf(if (short) 52.dp else 72.dp, (maxWidth - gap * 2) / 3)
-        Column(verticalArrangement = Arrangement.spacedBy(if (short) 8.dp else 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        val key = minOf(if (short) 46.dp else 72.dp, (maxWidth - gap * 2) / 3)
+        Column(verticalArrangement = Arrangement.spacedBy(if (short) 6.dp else 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             listOf("123", "456", "789").forEach { r ->
                 Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                     r.forEach { c -> PinKey(c.toString(), key, enabled) { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove); onDigit(c) } }
