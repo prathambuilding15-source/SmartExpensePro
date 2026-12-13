@@ -97,13 +97,35 @@ import java.util.Locale
 fun DashboardScreen(navigate: (String) -> Unit, vm: DashboardViewModel = hiltViewModel()) {
     val s by vm.state.collectAsStateWithLifecycle()
     if (s.loading) { LoadingBox(); return }
-    LazyColumn(
-        Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = Spacing.screen, end = Spacing.screen, top = Spacing.md, bottom = Spacing.xl),
-        verticalArrangement = Arrangement.spacedBy(Spacing.lg),
-    ) {
-        item { Header(s, onCustomize = { navigate(Routes.CUSTOMIZE) }) }
-        s.widgets.visible.forEach { w -> item(key = w.name) { Widget(w, s, navigate, vm) } }
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+        if (maxWidth >= 720.dp) {
+            // Tablets / unfolded foldables: two columns of cards; summary and quick actions span both
+            androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid(
+                columns = androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.Fixed(2),
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = Spacing.xl, end = Spacing.xl, top = Spacing.md, bottom = Spacing.xl),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.lg),
+                verticalItemSpacing = Spacing.lg,
+            ) {
+                item(key = "header", span = androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan.FullLine) { Header(s, onCustomize = { navigate(Routes.CUSTOMIZE) }) }
+                s.widgets.visible.forEach { w ->
+                    val full = w == DashboardWidget.SUMMARY || w == DashboardWidget.QUICK_ACTIONS
+                    item(
+                        key = w.name,
+                        span = if (full) androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan.FullLine else androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan.SingleLane,
+                    ) { Widget(w, s, navigate, vm) }
+                }
+            }
+        } else {
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = Spacing.screen, end = Spacing.screen, top = Spacing.md, bottom = Spacing.xl),
+                verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+            ) {
+                item { Header(s, onCustomize = { navigate(Routes.CUSTOMIZE) }) }
+                s.widgets.visible.forEach { w -> item(key = w.name) { Widget(w, s, navigate, vm) } }
+            }
+        }
     }
 }
 

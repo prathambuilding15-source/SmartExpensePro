@@ -1,6 +1,9 @@
 package com.smartexpense.pro
 
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -55,6 +58,39 @@ class AppSmokeTest {
         }
     }
     /** Names the failing step in the error so CI output says exactly what broke. */
+    /** Saves what the app shows right now (works with FLAG_SECURE: draws the Compose tree itself). */
+    private fun shot(name: String) {
+        settle()
+        val bmp = rule.onAllNodes(androidx.compose.ui.test.isRoot()).onFirst().captureToImage().asAndroidBitmap()
+        val bytes = java.io.ByteArrayOutputStream().also { bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 55, it) }.toByteArray()
+        val ctx = rule.activity.applicationContext
+        val values = android.content.ContentValues().apply {
+            put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, "shot_$name.jpg")
+            put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")
+            put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS)
+        }
+        runCatching { ctx.contentResolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)?.let { u -> ctx.contentResolver.openOutputStream(u)?.use { it.write(bytes) } } }
+    }
+
+    /** Taps a navigation tab (bottom bar or side rail), not a screen title with the same text. */
+    private fun tab(id: Int) {
+        rule.onAllNodes(hasText(s(id)) and hasClickAction()).onFirst()
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        settle()
+    }
+
+    private fun shell(cmd: String) {
+        val pfd = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(cmd)
+        android.os.ParcelFileDescriptor.AutoCloseInputStream(pfd).use { it.readBytes() }
+    }
+
+    /** Changes the emulator screen like rotating, unfolding a foldable or using a tablet. */
+    private fun screen(w: Int, h: Int, dpi: Int) {
+        shell("wm size ${w}x$h"); shell("wm density $dpi")
+        Thread.sleep(3000) // activity is recreated for the new size
+        settle()
+    }
+
     private fun step(name: String, block: () -> Unit) {
         try { block() } catch (t: Throwable) {
             if (t is AssertionError && t.message?.startsWith("SMOKE STEP FAILED") == true) throw t
@@ -168,6 +204,41 @@ class AppSmokeTest {
             rule.onAllNodes(androidx.compose.ui.test.hasContentDescription(s(R.string.customize_dashboard))).onFirst().performClick()
             settle()
             Espresso.pressBack(); settle()
+        }
+        // Phone, phone landscape, unfolded foldable, tablet portrait and landscape: the app must keep
+        // working (still signed in, no crash) and every main screen is captured for review.
+        val sizes = listOf(
+            Triple("phone", Triple(1080, 2340, 440), 0), Triple("phone_land", Triple(2340, 1080, 440), 0),
+            Triple("fold_open", Triple(1840, 2208, 420), 0), Triple("tablet", Triple(1600, 2560, 320), 0),
+            Triple("tablet_land", Triple(2560, 1600, 320), 0),
+        )
+        try {
+            sizes.forEach { (name, dims, _) ->
+                step("layout $name") {
+                    screen(dims.first, dims.second, dims.third)
+                    waitFor(s(R.string.tab_dashboard), 20_000) // still signed in after the size change
+                    tab(R.string.tab_dashboard); shot("${name}_1_dashboard")
+                    tab(R.string.tab_transactions); waitFor("Smoke rent"); shot("${name}_2_transactions")
+                    tab(R.string.tab_reports); rule.waitUntil(20_000) { exists(s(R.string.net_balance)) || exists(s(R.string.group_by)) || exists(s(R.string.no_data_period)) }; shot("${name}_3_reports")
+                    tab(R.string.tab_more); shot("${name}_4_more")
+                    tab(R.string.tab_dashboard)
+                    tap(s(R.string.add_expense)); waitFor(s(R.string.title_field)); shot("${name}_5_add_expense")
+                    Espresso.pressBack(); settle()
+                    waitFor(s(R.string.tab_dashboard))
+                }
+            }
+            step("sign-in screen on every size") {
+                tab(R.string.tab_more)
+                scrollTo(s(R.string.logout)); tap(s(R.string.logout)); settle()
+                waitFor(s(R.string.choose_profile), 20_000)
+                sizes.forEach { (name, dims, _) ->
+                    screen(dims.first, dims.second, dims.third)
+                    waitFor(s(R.string.choose_profile), 20_000)
+                    shot("${name}_0_login")
+                }
+            }
+        } finally {
+            shell("wm size reset"); shell("wm density reset")
         }
     }
 }

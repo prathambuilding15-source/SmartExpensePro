@@ -461,8 +461,10 @@ private fun ScopePill(scope: Scope, onPick: (Scope) -> Unit) {
 
 @Composable
 private fun KpiGrid(items: List<Pair<String, String>>) {
+    androidx.compose.foundation.layout.BoxWithConstraints {
+    val cols = if (maxWidth >= 640.dp) 4 else 2 // tablets and unfolded foldables: one row of 4
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        items.chunked(2).forEach { pair ->
+        items.chunked(cols).forEach { pair ->
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 pair.forEach { (k, v) ->
                     val desc = "$k $v"
@@ -478,9 +480,10 @@ private fun KpiGrid(items: List<Pair<String, String>>) {
                         }
                     }
                 }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
+                repeat(cols - pair.size) { Spacer(Modifier.weight(1f)) }
             }
         }
+    }
     }
 }
 

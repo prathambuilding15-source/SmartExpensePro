@@ -29,7 +29,9 @@
         android:theme="@style/Theme.SmartExpensePro"
         tools:targetApi="33">
 
+        <!-- Resizable: works in split-screen, on tablets and across fold/unfold (layout adapts live). -->
         <activity
+            android:resizeableActivity="true"
             android:name=".MainActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustResize"

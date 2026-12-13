@@ -46,6 +46,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.clickable
+import com.smartexpense.pro.ui.readableWidth
 import androidx.compose.ui.semantics.role
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.foundation.layout.heightIn
@@ -191,7 +192,7 @@ fun SetupScreen(onDone: () -> Unit, onRestored: () -> Unit = {}, vm: AuthViewMod
     }
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.xl),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.xl).readableWidth(560.dp),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         BrandHeader(stringResource(R.string.setup_subtitle))
@@ -261,30 +262,28 @@ fun LoginScreen(onLoggedIn: () -> Unit, vm: AuthViewModel = hiltViewModel()) {
     val list = users ?: run { Box(Modifier.fillMaxSize().background(navy)); return }
     val selected = list.firstOrNull { it.id == selectedId } ?: list.singleOrNull()
 
-    Column(Modifier.fillMaxSize().background(navy)) {
+    val window = com.smartexpense.pro.ui.LocalWindowInfo.current
+    val brand: @Composable (Boolean) -> Unit = { compactHeader ->
         Column(
-            Modifier.fillMaxWidth().padding(top = 40.dp, bottom = 28.dp, start = Spacing.xl, end = Spacing.xl),
+            Modifier.fillMaxWidth().padding(top = if (compactHeader) 16.dp else 40.dp, bottom = if (compactHeader) 16.dp else 28.dp, start = Spacing.xl, end = Spacing.xl),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Surface(color = Color.White.copy(alpha = 0.12f), shape = MaterialTheme.shapes.large, modifier = Modifier.size(60.dp)) {
+            Surface(color = Color.White.copy(alpha = 0.12f), shape = MaterialTheme.shapes.large, modifier = Modifier.size(if (compactHeader) 44.dp else 60.dp)) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.AccountBalanceWallet, contentDescription = null, tint = Color.White, modifier = Modifier.size(30.dp))
+                    Icon(Icons.Rounded.AccountBalanceWallet, contentDescription = null, tint = Color.White, modifier = Modifier.size(if (compactHeader) 22.dp else 30.dp))
                 }
             }
             Spacer(Modifier.height(Spacing.md))
-            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall, color = Color.White)
-            Text(stringResource(R.string.login_subtitle), style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.75f))
+            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall, color = Color.White, textAlign = TextAlign.Center)
+            Text(stringResource(R.string.login_subtitle), style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.75f), textAlign = TextAlign.Center)
         }
-        Surface(
-            color = MaterialTheme.colorScheme.surfaceContainerLowest,
-            shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-            modifier = Modifier.fillMaxSize(),
+    }
+    val panel: @Composable (Modifier) -> Unit = { mod ->
+        Column(
+            mod.verticalScroll(rememberScrollState()).padding(horizontal = Spacing.xl, vertical = if (window.isShort) Spacing.md else Spacing.xl).readableWidth(460.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(if (window.isShort) Spacing.sm else Spacing.lg),
         ) {
-            Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.xl),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(Spacing.lg),
-            ) {
                 Text(stringResource(R.string.choose_profile), style = MaterialTheme.typography.titleSmall, modifier = Modifier.fillMaxWidth())
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.md), modifier = Modifier.fillMaxWidth()) {
                     items(list, key = { it.id }) { u ->
@@ -319,7 +318,29 @@ fun LoginScreen(onLoggedIn: () -> Unit, vm: AuthViewModel = hiltViewModel()) {
                         onSubmit = submit,
                     )
                 }
+        }
+    }
+
+    if (window.twoPane) {
+        // Tablet / foldable / phone landscape: brand on the left, profiles and keypad on the right
+        Row(Modifier.fillMaxSize().background(navy)) {
+            Box(Modifier.weight(1f).fillMaxSize(), contentAlignment = Alignment.Center) { brand(window.isShort) }
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp),
+                modifier = Modifier.weight(if (window.width == com.smartexpense.pro.ui.WidthClass.EXPANDED) 1.2f else 1.4f).fillMaxSize(),
+            ) {
+                Box(contentAlignment = Alignment.Center) { panel(Modifier.fillMaxWidth()) }
             }
+        }
+    } else {
+        Column(Modifier.fillMaxSize().background(navy)) {
+            brand(window.isShort)
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                modifier = Modifier.fillMaxSize(),
+            ) { panel(Modifier.fillMaxSize()) }
         }
     }
 }
@@ -383,9 +404,11 @@ private fun PinDots(count: Int, busy: Boolean) {
 private fun PinPad(enabled: Boolean, canSubmit: Boolean, onDigit: (Char) -> Unit, onBackspace: () -> Unit, onSubmit: () -> Unit) {
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        val gap = 20.dp
-        val key = minOf(72.dp, (maxWidth - gap * 2) / 3)
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        val short = com.smartexpense.pro.ui.LocalWindowInfo.current.isShort
+        val gap = if (short) 16.dp else 20.dp
+        // Width-based, and smaller on short screens (phone landscape) so the keypad fits without scrolling
+        val key = minOf(if (short) 52.dp else 72.dp, (maxWidth - gap * 2) / 3)
+        Column(verticalArrangement = Arrangement.spacedBy(if (short) 8.dp else 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             listOf("123", "456", "789").forEach { r ->
                 Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                     r.forEach { c -> PinKey(c.toString(), key, enabled) { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove); onDigit(c) } }

@@ -16,6 +16,11 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
@@ -91,6 +96,7 @@ fun AppRoot(appVm: AppViewModel) {
         )
     }
     val nav = rememberNavController()
+    val window = currentWindowInfo()
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
     val user by appVm.user.collectAsStateWithLifecycle()
@@ -116,22 +122,27 @@ fun AppRoot(appVm: AppViewModel) {
         }
     }
 
+    val onTab: (String) -> Unit = { r ->
+        nav.navigate(r) {
+            popUpTo(Routes.DASHBOARD) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+    val showTabs = route in Routes.TABS
+    // Phones: bottom bar. Phone landscape, foldables and tablets: side rail (more room for content).
+    val useRail = showTabs && !window.isCompact
+    androidx.compose.runtime.CompositionLocalProvider(LocalWindowInfo provides window) {
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) { data -> FeedbackSnackbar(data) } },
         bottomBar = {
-            if (route in Routes.TABS) Column {
+            if (showTabs && !useRail) Column {
                 androidx.compose.material3.HorizontalDivider(color = androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant)
                 NavigationBar(containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerLowest, tonalElevation = 0.dp) {
                     tabs.forEach { t ->
                         NavigationBarItem(
                             selected = route == t.route,
-                            onClick = {
-                                nav.navigate(t.route) {
-                                    popUpTo(Routes.DASHBOARD) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
+                            onClick = { onTab(t.route) },
                             icon = { Icon(t.icon, contentDescription = null) },
                             label = { Text(stringResource(t.label), maxLines = 1, overflow = TextOverflow.Ellipsis, style = androidx.compose.material3.MaterialTheme.typography.labelMedium) },
                             colors = androidx.compose.material3.NavigationBarItemDefaults.colors(
@@ -147,9 +158,55 @@ fun AppRoot(appVm: AppViewModel) {
             }
         },
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
-            AppNavHost(nav, appVm)
+        androidx.compose.foundation.layout.Row(Modifier.fillMaxSize().padding(padding)) {
+            if (useRail) {
+                androidx.compose.material3.NavigationRail(
+                    containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerLowest,
+                    windowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
+                    header = {
+                        androidx.compose.material3.Surface(
+                            color = com.smartexpense.pro.ui.theme.AppTheme.finance.heroContainer,
+                            shape = androidx.compose.material3.MaterialTheme.shapes.medium,
+                            modifier = Modifier.padding(top = 12.dp, bottom = 8.dp).size(44.dp),
+                        ) {
+                            Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
+                                Icon(Icons.Rounded.AccountBalanceWallet, contentDescription = null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(24.dp))
+                            }
+                        }
+                    },
+                ) {
+                    // Centre the items vertically on tall screens, like a tablet app
+                    if (!window.isShort) androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+                    tabs.forEach { t ->
+                        androidx.compose.material3.NavigationRailItem(
+                            selected = route == t.route,
+                            onClick = { onTab(t.route) },
+                            icon = { Icon(t.icon, contentDescription = null) },
+                            label = { Text(stringResource(t.label), maxLines = 1, overflow = TextOverflow.Ellipsis, style = androidx.compose.material3.MaterialTheme.typography.labelMedium) },
+                            colors = androidx.compose.material3.NavigationRailItemDefaults.colors(
+                                selectedIconColor = androidx.compose.material3.MaterialTheme.colorScheme.primary,
+                                selectedTextColor = androidx.compose.material3.MaterialTheme.colorScheme.primary,
+                                indicatorColor = androidx.compose.material3.MaterialTheme.colorScheme.primaryContainer,
+                                unselectedIconColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+                                unselectedTextColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+                            ),
+                        )
+                    }
+                    if (!window.isShort) androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+                }
+                androidx.compose.material3.VerticalDivider(color = androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant)
+            }
+            // Content: centred with a comfortable maximum width on tablets (no stretched rows/forms)
+            Box(
+                Modifier.weight(1f).fillMaxHeight().background(androidx.compose.material3.MaterialTheme.colorScheme.background),
+                contentAlignment = androidx.compose.ui.Alignment.TopCenter,
+            ) {
+                Box(Modifier.fillMaxHeight().widthIn(max = maxContentWidth(route))) {
+                    AppNavHost(nav, appVm)
+                }
+            }
         }
+    }
     }
 }
 
@@ -272,4 +329,13 @@ private fun FeedbackSnackbar(data: androidx.compose.material3.SnackbarData) {
             Text(data.visuals.message, style = androidx.compose.material3.MaterialTheme.typography.bodyMedium)
         }
     }
+}
+
+/** How wide each screen may grow on tablets/foldables. Sign-in screens lay themselves out. */
+private fun maxContentWidth(route: String?): androidx.compose.ui.unit.Dp = when (route) {
+    null, Routes.SPLASH, Routes.SETUP, Routes.LOGIN -> androidx.compose.ui.unit.Dp.Infinity
+    Routes.DASHBOARD -> 1240.dp
+    Routes.REPORTS -> 1100.dp
+    Routes.TRANSACTIONS -> 860.dp
+    else -> 760.dp
 }
