@@ -120,9 +120,10 @@ fun TxListItem(row: TxRow, onClick: () -> Unit, modifier: Modifier = Modifier, s
     val stateText = paymentStateLabel(state)
     val statusText = statusLabel(t.status)
     val a11y = "$typeText, ${t.title}, ${Money.format(t.amount)}, ${row.categoryName ?: ""}, ${DateRanges.formatDate(t.date)}, $stateText, $statusText"
-    // Tinted icon column: each category gets one of the olive tones, so rows read as stripes
+    // Colour by category: the icon strip uses the category's own colour (fallback: neutral tone)
     val steps = AppTheme.finance.iconSteps
-    val tone = steps[((row.categoryName ?: t.title).hashCode() and 0x7fffffff) % steps.size]
+    val tone = row.categoryColor?.let { androidx.compose.ui.graphics.Color(it.toInt()) }
+        ?: steps[((row.categoryName ?: t.title).hashCode() and 0x7fffffff) % steps.size]
     Row(
         modifier
             .fillMaxWidth()
@@ -133,7 +134,7 @@ fun TxListItem(row: TxRow, onClick: () -> Unit, modifier: Modifier = Modifier, s
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.width(52.dp).fillMaxHeight().background(tone), contentAlignment = Alignment.Center) {
-            Icon(categoryIcon(row.categoryIcon), contentDescription = null, tint = AppTheme.finance.onIconStep, modifier = Modifier.size(22.dp))
+            Icon(categoryIcon(row.categoryIcon), contentDescription = null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(22.dp))
         }
         Spacer(Modifier.width(Spacing.md))
         Column(Modifier.weight(1f).padding(vertical = 10.dp)) {

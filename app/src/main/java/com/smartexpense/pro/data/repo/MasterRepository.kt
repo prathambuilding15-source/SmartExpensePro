@@ -17,12 +17,37 @@ import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
+private const val PALETTE_KEY = "category_palette_v4"
+
 class InUseException(val count: Int) : IllegalStateException("Item is used by $count records")
 
+/**
+ * "Colour by category": 12 clearly different colours (no yellow). Each works on the white and the
+ * dark theme and carries a white icon (all checked for at least 3:1 contrast).
+ */
 val CATEGORY_COLORS: List<Long> = listOf(
-    // Calm tones that suit the white/dark theme (new installs; users can still pick any colour)
+    0xFF2F78C4, // blue
+    0xFFC2416E, // pink
+    0xFF168A66, // teal
+    0xFF6B62D0, // purple
+    0xFFC9542B, // coral
+    0xFF4F8A1E, // green
+    0xFFA8439A, // magenta
+    0xFF1A86A0, // cyan
+    0xFFCC3E3D, // red
+    0xFF5560D6, // indigo
+    0xFF8E5E42, // brown
+    0xFF56707F, // slate
+)
+
+/** Colours the app seeded in earlier versions; categories still using one get the new palette once. */
+private val LEGACY_SEED_COLORS: Set<Long> = setOf(
+    0xFF1D4ED8, 0xFF0E7490, 0xFF7C3AED, 0xFFC2410C, 0xFF047857, 0xFFBE185D,
+    0xFF4338CA, 0xFFB45309, 0xFF475569, 0xFF0369A1, 0xFF9333EA, 0xFF15803D,
+    0xFF3E4539, 0xFFDE6E4B, 0xFFB38F2A, 0xFF6B7363, 0xFFA3593F, 0xFF6E8B5E,
+    0xFF4F6E6A, 0xFF7D5A6B, 0xFF8E9180, 0xFF5E6657, 0xFFC97B3C, 0xFF2C5A27,
     0xFF23272A, 0xFFE2704C, 0xFF3A6B4F, 0xFF61686C, 0xFFB8553A, 0xFF5D7A8C,
-    0xFF7D5A6B, 0xFF8A8F88, 0xFF4F6E6A, 0xFFC9A08F, 0xFF3A3F41, 0xFF2E6B3A,
+    0xFF8A8F88, 0xFFC9A08F, 0xFF3A3F41, 0xFF2E6B3A,
 )
 
 /** Categories, subcategories, payment methods, parties and budgets. */
@@ -131,6 +156,30 @@ class MasterRepository @Inject constructor(
         session.require(Permission.MANAGE_BUDGETS)
         budgets.delete(b)
         audit.log("DELETE", "budget", b.id)
+    }
+
+    /**
+     * One-time update for existing data: categories that still have an old default colour get the
+     * new category palette (sub-categories follow their parent). Colours a user chose are kept.
+     */
+    suspend fun applyCategoryPaletteOnce() {
+        val prefs = context.getSharedPreferences("se_ui", Context.MODE_PRIVATE)
+        if (prefs.getBoolean(PALETTE_KEY, false)) return
+        val all = categories.all()
+        if (all.isEmpty()) return // fresh install: seeding uses the new palette
+        var i = 0
+        val newColor = HashMap<Long, Long>()
+        all.filter { it.parentId == null }.sortedWith(compareBy({ it.type }, { it.id })).forEach { c ->
+            if (c.colorArgb in LEGACY_SEED_COLORS) {
+                val nc = CATEGORY_COLORS[i++ % CATEGORY_COLORS.size]
+                newColor[c.id] = nc
+                categories.setColor(c.id, nc)
+            }
+        }
+        all.filter { it.parentId != null && it.colorArgb in LEGACY_SEED_COLORS }.forEach { c ->
+            categories.setColor(c.id, newColor[c.parentId] ?: CATEGORY_COLORS[i++ % CATEGORY_COLORS.size])
+        }
+        prefs.edit().putBoolean(PALETTE_KEY, true).apply()
     }
 
     /** Seeds localized default masters on first run. Called inside the setup transaction. */

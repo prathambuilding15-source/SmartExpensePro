@@ -75,6 +75,9 @@ interface CategoryDao {
     @Query("SELECT COUNT(*) FROM categories WHERE parentId = :id")
     suspend fun childCount(id: Long): Int
 
+    @Query("UPDATE categories SET colorArgb = :color WHERE id = :id")
+    suspend fun setColor(id: Long, color: Long)
+
     @Upsert
     suspend fun upsert(c: CategoryEntity): Long
 

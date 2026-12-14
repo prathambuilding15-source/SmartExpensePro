@@ -242,7 +242,7 @@ private fun Widget(w: DashboardWidget, s: DashboardState, navigate: (String) -> 
                     Modifier.fillMaxWidth().padding(vertical = Spacing.sm).semantics(mergeDescendants = true) { contentDescription = desc },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    IconBadge(categoryIcon(s.categoryIcons[g.key]), tint = color, container = color.copy(alpha = 0.10f))
+                    IconBadge(categoryIcon(s.categoryIcons[g.key]), tint = androidx.compose.ui.graphics.Color.White, container = color)
                     Spacer(Modifier.width(Spacing.md))
                     Column(Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {

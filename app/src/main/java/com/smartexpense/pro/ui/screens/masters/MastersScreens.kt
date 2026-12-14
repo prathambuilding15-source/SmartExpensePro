@@ -129,7 +129,7 @@ fun CategoriesScreen(onBack: () -> Unit, vm: MastersViewModel = hiltViewModel())
             parents.forEach { p ->
                 item(key = p.id) {
                     ListItem(
-                        leadingContent = { ColorDot(Color(p.colorArgb.toInt()).readableOn(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.onSurface), 16) },
+                        leadingContent = { com.smartexpense.pro.ui.components.IconBadge(com.smartexpense.pro.ui.components.categoryIcon(p.iconKey), tint = Color.White, container = Color(p.colorArgb.toInt()).readableOn(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.onSurfaceVariant), size = 36) },
                         headlineContent = { Text(p.name, style = MaterialTheme.typography.titleSmall) },
                         trailingContent = {
                             Row {

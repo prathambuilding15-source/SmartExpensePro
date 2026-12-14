@@ -10,6 +10,7 @@ import com.smartexpense.pro.data.security.AttachmentStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
@@ -22,10 +23,16 @@ class AppViewModel @Inject constructor(
     private val attachments: AttachmentStore,
     security: com.smartexpense.pro.data.security.SecurityChecker,
     private val drive: com.smartexpense.pro.backup.DriveBackupService,
+    private val masters: com.smartexpense.pro.data.repo.MasterRepository,
     @dagger.hilt.android.qualifiers.ApplicationContext private val appContext: android.content.Context,
     val messengerRef: Messenger,
 ) : BaseViewModel(messengerRef) {
     val user: StateFlow<UserEntity?> = session.user
+    init {
+        // Existing data: give default categories the new colour-by-category palette (runs once)
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { masters.applyCategoryPaletteOnce() } }
+    }
+
     val themeMode: StateFlow<ThemeMode> = settings.themeMode.stateIn(viewModelScope, SharingStarted.Eagerly, ThemeMode.SYSTEM)
     val businessName: StateFlow<String> = settings.businessName.stateIn(viewModelScope, SharingStarted.Eagerly, "")
 

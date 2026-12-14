@@ -73,8 +73,8 @@ val LightFinance = FinanceColors(
     iconSteps = listOf(Palette.Charcoal, Palette.Graphite, Palette.Steel, Palette.Slate, Palette.Stone),
     onIconStep = Color(0xFFFFFFFF),
     chart = listOf(
-        Palette.Charcoal, Palette.Coral, Color(0xFF8A8F88), Color(0xFF3A6B4F),
-        Color(0xFFC9A08F), Color(0xFF5D6B63), Color(0xFFB8553A), Color(0xFFA3A8A1),
+        Color(0xFF2F78C4), Color(0xFFC2416E), Color(0xFF168A66), Color(0xFF6B62D0),
+        Color(0xFFC9542B), Color(0xFF4F8A1E), Color(0xFFA8439A), Color(0xFF1A86A0),
     ),
 )
 
@@ -94,8 +94,8 @@ val DarkFinance = FinanceColors(
     iconSteps = listOf(Color(0xFF2A2E2B), Color(0xFF333734), Color(0xFF3C413D), Color(0xFF454A46), Color(0xFF4E534F)),
     onIconStep = Palette.Mist,
     chart = listOf(
-        Palette.Mist, Color(0xFFF08563), Color(0xFF9AA09A), Color(0xFF8FD19E),
-        Color(0xFFD9B4A3), Color(0xFF7E8C84), Color(0xFFE0866A), Color(0xFF6F756F),
+        Color(0xFF2F78C4), Color(0xFFC2416E), Color(0xFF168A66), Color(0xFF6B62D0),
+        Color(0xFFC9542B), Color(0xFF4F8A1E), Color(0xFFA8439A), Color(0xFF1A86A0),
     ),
 )
 
