@@ -34,6 +34,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import com.smartexpense.pro.ui.theme.readableOn
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -128,7 +129,7 @@ fun CategoriesScreen(onBack: () -> Unit, vm: MastersViewModel = hiltViewModel())
             parents.forEach { p ->
                 item(key = p.id) {
                     ListItem(
-                        leadingContent = { ColorDot(Color(p.colorArgb.toInt()), 16) },
+                        leadingContent = { ColorDot(Color(p.colorArgb.toInt()).readableOn(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.onSurface), 16) },
                         headlineContent = { Text(p.name, style = MaterialTheme.typography.titleSmall) },
                         trailingContent = {
                             Row {

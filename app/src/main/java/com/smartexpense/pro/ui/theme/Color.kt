@@ -1,6 +1,7 @@
 package com.smartexpense.pro.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 
 /**
  * Clean neutral palette: pure white (light) and near-black (dark) pages, charcoal ink and blocks,
@@ -97,3 +98,14 @@ val DarkFinance = FinanceColors(
         Color(0xFFD9B4A3), Color(0xFF7E8C84), Color(0xFFE0866A), Color(0xFF6F756F),
     ),
 )
+
+/**
+ * A user/category colour made safe to show on [background]: if the two are too alike (e.g. a
+ * charcoal category in dark mode) the readable text colour is used instead.
+ */
+fun Color.readableOn(background: Color, fallback: Color): Color {
+    val a = this.luminance()
+    val b = background.luminance()
+    val ratio = (maxOf(a, b) + 0.05f) / (minOf(a, b) + 0.05f)
+    return if (ratio < 3f) fallback else this
+}

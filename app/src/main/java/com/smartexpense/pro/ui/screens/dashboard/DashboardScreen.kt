@@ -47,6 +47,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import com.smartexpense.pro.ui.theme.readableOn
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Apps
 import com.smartexpense.pro.ui.components.TwoToneTitle
@@ -233,7 +234,8 @@ private fun Widget(w: DashboardWidget, s: DashboardState, navigate: (String) -> 
         DashboardWidget.TOP_CATEGORIES -> SectionCard(stringResource(R.string.top_categories)) {
             if (s.top.isEmpty()) EmptyState(R.string.no_data_period)
             s.top.forEachIndexed { i, g ->
-                val color = g.colorArgb?.let { Color(it.toInt()) } ?: AppTheme.finance.chart[i % AppTheme.finance.chart.size]
+                val color = (g.colorArgb?.let { Color(it.toInt()) } ?: AppTheme.finance.chart[i % AppTheme.finance.chart.size])
+                    .readableOn(MaterialTheme.colorScheme.surfaceContainerLowest, MaterialTheme.colorScheme.onSurface)
                 val share = String.format(Locale.US, "%.0f%%", g.share * 100)
                 val desc = "${g.label} ${Money.format(g.amount)}, $share"
                 Row(
@@ -318,7 +320,7 @@ private fun Widget(w: DashboardWidget, s: DashboardState, navigate: (String) -> 
                 val palette = AppTheme.finance.chart
                 DonutChart(
                     slices = s.categories.take(6).mapIndexed { i, g ->
-                        Slice(g.label, g.amount, g.colorArgb?.let { Color(it.toInt()) } ?: palette[i % palette.size])
+                        Slice(g.label, g.amount, (g.colorArgb?.let { Color(it.toInt()) } ?: palette[i % palette.size]).readableOn(MaterialTheme.colorScheme.surfaceContainerLowest, palette[(i + 1) % palette.size]))
                     } + listOfNotNull(
                         s.categories.drop(6).takeIf { it.isNotEmpty() }?.let { rest ->
                             Slice(stringResource(R.string.others), rest.sumOf { it.amount }, MaterialTheme.colorScheme.outline)
