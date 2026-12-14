@@ -28,6 +28,8 @@ class DriveBackupTest {
         env.loginAs(Role.OWNER)
         val cat = env.db.categoryDao().all().first { it.type == TxType.EXPENSE }.id
         env.tx.save(TransactionDraft(title = "Rent", amount = 2_000_000, categoryId = cat, date = System.currentTimeMillis(), paidNow = 2_000_000))
+        // An old-version default colour on the category (as in a backup from an older app)
+        env.db.categoryDao().setColor(cat, 0xFF1D4ED8)
         env.tx.save(TransactionDraft(title = "Fuel", amount = 150_000, categoryId = cat, date = System.currentTimeMillis(), paidNow = 0))
         val backup = BackupManager(env.ctx, env.db, env.session, env.audit, env.store, SettingsStore(env.ctx))
         val drive = DriveBackupService(env.ctx, backup, env.keys, env.clock)
@@ -53,6 +55,11 @@ class DriveBackupTest {
         assertEquals(Role.entries.size, info.users)
         assertEquals(2, env.db.transactionDao().all().size)
         assertEquals(Role.entries.size, env.db.userDao().count())
+
+        // Restored old default colour is switched to the new category palette at the next check
+        env.masters.applyCategoryPaletteOnce()
+        val restoredColor = env.db.categoryDao().all().first { it.id == cat }.colorArgb
+        assertTrue("old colour replaced: ${java.lang.Long.toHexString(restoredColor)}", restoredColor in com.smartexpense.pro.data.repo.CATEGORY_COLORS)
 
         // Once accounts exist, setup-screen restore is refused (cannot overwrite data without signing in)
         try { backup.restoreFirstRun(uri, "secret-pass-1".toCharArray()); fail("must refuse") } catch (e: SecurityException) { }

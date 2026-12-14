@@ -31,6 +31,10 @@ class AppViewModel @Inject constructor(
     init {
         // Existing data: give default categories the new colour-by-category palette (runs once)
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { masters.applyCategoryPaletteOnce() } }
+        // ...and again at each sign-in, which covers data that was just restored from a backup
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            session.user.collect { u -> if (u != null) runCatching { masters.applyCategoryPaletteOnce() } }
+        }
     }
 
     val themeMode: StateFlow<ThemeMode> = settings.themeMode.stateIn(viewModelScope, SharingStarted.Eagerly, ThemeMode.SYSTEM)

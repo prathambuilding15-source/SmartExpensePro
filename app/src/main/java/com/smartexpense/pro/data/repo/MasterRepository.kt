@@ -191,6 +191,13 @@ class MasterRepository @Inject constructor(
         prefs.edit().putBoolean(PALETTE_KEY, true).apply()
     }
 
+    companion object {
+        /** Makes [applyCategoryPaletteOnce] check the categories again (after a restore). */
+        fun resetCategoryPalette(context: Context) {
+            context.getSharedPreferences("se_ui", Context.MODE_PRIVATE).edit().remove(PALETTE_KEY).apply()
+        }
+    }
+
     /** Seeds localized default masters on first run. Called inside the setup transaction. */
     suspend fun seedDefaultsIfEmpty() {
         if (categories.all().isNotEmpty()) return

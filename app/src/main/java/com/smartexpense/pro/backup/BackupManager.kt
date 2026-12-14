@@ -218,6 +218,8 @@ class BackupManager @Inject constructor(
         java.io.File(context.filesDir, "attachments").listFiles()?.forEach { if (it.name !in keep) it.delete() }
         if (p.businessName.isNotBlank()) settings.setBusinessName(p.businessName)
         audit.log("RESTORE", "database", null, "Restored backup from ${p.createdAt}")
+        // Restored data may carry old default category colours: re-check them at the next sign-in
+        com.smartexpense.pro.data.repo.MasterRepository.resetCategoryPalette(context)
         return BackupInfo(p.transactions.size, renamed.size, p.users.size, p.createdAt)
     }
 
