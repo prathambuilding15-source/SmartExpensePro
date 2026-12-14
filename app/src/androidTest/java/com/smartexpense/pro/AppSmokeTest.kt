@@ -247,6 +247,18 @@ class AppSmokeTest {
                     waitFor(s(R.string.tab_dashboard))
                 }
             }
+            step("dark mode") {
+                screen(1080, 2340, 440)
+                shell("cmd uimode night yes"); Thread.sleep(3000); settle() // app follows the phone's dark mode
+                waitFor(s(R.string.tab_dashboard), 20_000)
+                tab(R.string.tab_dashboard); shot("dark_1_dashboard")
+                scrollTo(s(R.string.payables)); shot("dark_2_blocks"); scrollToTop()
+                tab(R.string.tab_transactions); shot("dark_3_transactions")
+                tab(R.string.tab_reports); shot("dark_4_reports")
+                tab(R.string.tab_more); shot("dark_5_more")
+                shell("cmd uimode night no"); Thread.sleep(3000); settle()
+                waitFor(s(R.string.tab_dashboard), 20_000)
+            }
             step("sign-in screen on every size") {
                 tab(R.string.tab_more)
                 scrollTo(s(R.string.logout)); tap(s(R.string.logout)); settle()
@@ -258,7 +270,7 @@ class AppSmokeTest {
                 }
             }
         } finally {
-            shell("wm size reset"); shell("wm density reset"); shell("settings put system user_rotation 0")
+            shell("wm size reset"); shell("wm density reset"); shell("settings put system user_rotation 0"); shell("cmd uimode night no")
         }
     }
 }
