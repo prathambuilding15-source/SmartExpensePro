@@ -208,15 +208,14 @@ private fun Widget(w: DashboardWidget, s: DashboardState, navigate: (String) -> 
                     val desc = "${b.name} ${Money.format(b.balance)}"
                     Card(
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        shape = MaterialTheme.shapes.large,
+                        shape = MaterialTheme.shapes.medium,
                         modifier = Modifier.width(156.dp).semantics(mergeDescendants = true) { contentDescription = desc },
                     ) {
                         Column(Modifier.padding(Spacing.lg)) {
-                            IconBadge(paymentKindIcon(b.kind), tint = MaterialTheme.colorScheme.primary, container = MaterialTheme.colorScheme.primaryContainer, size = 36)
+                            IconBadge(paymentKindIcon(b.kind), tint = AppTheme.finance.onIconStep, container = AppTheme.finance.heroContainer, size = 36)
                             Spacer(Modifier.height(Spacing.md))
-                            Text(b.name, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(Money.format(b.balance), style = MaterialTheme.typography.titleMedium.merge(AmountStyle), maxLines = 1,
+                            Caption(b.name)
+                            AmountText(Money.format(b.balance), MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Normal),
                                 color = if (b.balance < 0) AppTheme.finance.expense else MaterialTheme.colorScheme.onSurface)
                         }
                     }

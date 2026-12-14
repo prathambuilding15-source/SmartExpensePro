@@ -234,6 +234,7 @@ class AppSmokeTest {
                     screen(z.w, z.h, z.dpi, z.land)
                     waitFor(s(R.string.tab_dashboard), 20_000) // still signed in after the size change
                     tab(R.string.tab_dashboard); shot("${name}_1_dashboard")
+                    if (name == "phone") { scrollTo(s(R.string.payables)); shot("phone_1b_blocks"); scrollToTop() }
                     tab(R.string.tab_transactions); scrollTo("Smoke rent"); waitFor("Smoke rent"); scrollToTop(); shot("${name}_2_transactions")
                     tab(R.string.tab_reports); rule.waitUntil(20_000) { exists(s(R.string.net_balance)) || exists(s(R.string.group_by)) || exists(s(R.string.no_data_period)) }; shot("${name}_3_reports")
                     tab(R.string.tab_more); shot("${name}_4_more")

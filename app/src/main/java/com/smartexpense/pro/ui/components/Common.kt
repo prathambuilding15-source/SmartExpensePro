@@ -58,9 +58,12 @@ import com.smartexpense.pro.ui.theme.Spacing
 fun AppTopBar(title: String, onBack: (() -> Unit)? = null, eyebrow: String? = null, actions: @Composable () -> Unit = {}) {
     if (eyebrow != null && onBack == null) {
         // Main screens: actions on top, big two-tone title below ("All recent / History")
-        Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(start = Spacing.screen, end = Spacing.xs, top = Spacing.xs, bottom = Spacing.md)) {
-            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) { actions() }
-            com.smartexpense.pro.ui.components.TwoToneTitle(eyebrow, title)
+        Row(
+            Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(start = Spacing.screen, end = Spacing.xs, top = Spacing.lg, bottom = Spacing.md),
+            verticalAlignment = Alignment.Top,
+        ) {
+            com.smartexpense.pro.ui.components.TwoToneTitle(eyebrow, title, Modifier.weight(1f).padding(top = Spacing.xs))
+            Row(verticalAlignment = Alignment.CenterVertically) { actions() }
         }
         return
     }
