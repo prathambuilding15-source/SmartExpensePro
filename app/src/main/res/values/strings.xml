@@ -503,6 +503,9 @@
     <string name="theme_dark">Dark</string>
     <string name="theme_light">Light</string>
     <string name="title_field">Title</string>
+    <string name="title_light_more">Manage</string>
+    <string name="title_light_reports">Your business</string>
+    <string name="title_light_transactions">All recent</string>
     <string name="top_categories">Top categories</string>
     <string name="total">Total</string>
     <string name="total_due">Total due</string>

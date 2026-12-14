@@ -195,7 +195,7 @@ fun TransactionListScreen(navigate: (String) -> Unit, vm: TransactionListViewMod
 
     Scaffold(
         topBar = {
-            AppTopBar(stringResource(R.string.tab_transactions), actions = {
+            AppTopBar(stringResource(R.string.tab_transactions), eyebrow = stringResource(R.string.title_light_transactions), actions = {
                 IconButton(onClick = { showSort = true }) { Icon(Icons.Rounded.Sort, contentDescription = stringResource(R.string.sort)) }
                 DropdownMenu(expanded = showSort, onDismissRequest = { showSort = false }) {
                     SortOrder.entries.forEach { o ->
@@ -261,9 +261,9 @@ fun TransactionListScreen(navigate: (String) -> Unit, vm: TransactionListViewMod
                         shape = MaterialTheme.shapes.large,
                         modifier = Modifier.animateItem(),
                     ) {
-                        Column(Modifier.padding(horizontal = Spacing.lg)) {
+                        Column {
                             dayRows.forEachIndexed { i, r ->
-                                if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(start = 56.dp))
+                                if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(start = 52.dp))
                                 androidx.compose.runtime.key(r.tx.id) {
                                     TxListItem(r, onClick = { navigate(Routes.txDetail(r.tx.id)) }, showDate = false)
                                 }

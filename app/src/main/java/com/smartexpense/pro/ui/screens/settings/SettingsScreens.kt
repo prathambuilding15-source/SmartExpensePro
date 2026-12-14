@@ -142,7 +142,7 @@ fun MoreScreen(navigate: (String) -> Unit, onLogout: () -> Unit, vm: MoreViewMod
     val pending by vm.pending.collectAsStateWithLifecycle()
     val u = user ?: return
     Column(Modifier.fillMaxSize()) {
-        AppTopBar(stringResource(R.string.tab_more))
+        AppTopBar(stringResource(R.string.tab_more), eyebrow = stringResource(R.string.title_light_more))
         LazyColumn(contentPadding = PaddingValues(bottom = Spacing.xl)) {
             item {
                 ListItem(

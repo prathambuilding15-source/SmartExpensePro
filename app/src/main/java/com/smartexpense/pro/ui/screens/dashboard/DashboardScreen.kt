@@ -47,6 +47,15 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.Apps
+import com.smartexpense.pro.ui.components.TwoToneTitle
+import com.smartexpense.pro.ui.components.OutlineCircle
+import com.smartexpense.pro.ui.components.ArrowCircle
+import com.smartexpense.pro.ui.components.BarcodeLines
+import com.smartexpense.pro.ui.components.Hairline
+import com.smartexpense.pro.ui.components.Caption
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -100,6 +109,7 @@ fun DashboardScreen(navigate: (String) -> Unit, vm: DashboardViewModel = hiltVie
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
         if (maxWidth >= 720.dp) {
             // Tablets / unfolded foldables / landscape: two columns of cards (summary beside quick actions)
+            CompositionLocalProvider(LocalWide provides true) {
             androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid(
                 columns = androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.Fixed(2),
                 modifier = Modifier.fillMaxSize(),
@@ -112,14 +122,20 @@ fun DashboardScreen(navigate: (String) -> Unit, vm: DashboardViewModel = hiltVie
                     item(key = w.name) { Widget(w, s, navigate, vm) }
                 }
             }
+            }
         } else {
+            // Phone: colour blocks (to pay / to receive) run edge to edge; everything else has side margins
             LazyColumn(
                 Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = Spacing.screen, end = Spacing.screen, top = Spacing.md, bottom = Spacing.xl),
-                verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+                contentPadding = PaddingValues(top = Spacing.md, bottom = Spacing.xl),
+                verticalArrangement = Arrangement.spacedBy(Spacing.xl),
             ) {
-                item { Header(s, onCustomize = { navigate(Routes.CUSTOMIZE) }) }
-                s.widgets.visible.forEach { w -> item(key = w.name) { Widget(w, s, navigate, vm) } }
+                item { Box(Modifier.padding(horizontal = Spacing.screen)) { Header(s, onCustomize = { navigate(Routes.CUSTOMIZE) }) } }
+                s.widgets.visible.forEach { w ->
+                    item(key = w.name) {
+                        Box(if (w == DashboardWidget.OUTSTANDING) Modifier else Modifier.padding(horizontal = Spacing.screen)) { Widget(w, s, navigate, vm) }
+                    }
+                }
             }
         }
     }
@@ -136,27 +152,26 @@ private fun Header(s: DashboardState, onCustomize: () -> Unit) {
         }
     )
     val name = s.user?.displayName.orEmpty()
+    Column {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Surface(color = MaterialTheme.colorScheme.secondary, shape = CircleShape, modifier = Modifier.size(44.dp)) {
+        Surface(color = AppTheme.finance.heroContainer, shape = CircleShape, modifier = Modifier.size(44.dp)) {
             Box(contentAlignment = Alignment.Center) {
-                Text(initials(name), color = MaterialTheme.colorScheme.onSecondary, style = MaterialTheme.typography.titleSmall)
+                Text(initials(name), color = AppTheme.finance.onHero, style = MaterialTheme.typography.titleSmall)
             }
         }
         Spacer(Modifier.width(Spacing.md))
         Column(Modifier.weight(1f)) {
-            Text(greet, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(
-                name, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.semantics { heading() },
-            )
-            Text(
-                listOfNotNull(s.businessName.takeIf { it.isNotBlank() }, s.user?.let { roleLabel(it.role) }).joinToString(" · "),
-                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
-            )
+            Caption(listOfNotNull(s.businessName.takeIf { it.isNotBlank() }, s.user?.let { roleLabel(it.role) }).joinToString(" · "))
         }
-        IconButton(onClick = onCustomize) { Icon(Icons.Rounded.Tune, contentDescription = stringResource(R.string.customize_dashboard)) }
+        IconButton(onClick = onCustomize) { Icon(Icons.Rounded.Apps, contentDescription = stringResource(R.string.customize_dashboard)) }
+    }
+    Spacer(Modifier.height(Spacing.lg))
+    TwoToneTitle(greet, name)
     }
 }
+
+/** True in the two-column (tablet) layout: colour blocks get rounded corners instead of running edge to edge. */
+private val LocalWide = androidx.compose.runtime.staticCompositionLocalOf { false }
 
 private fun initials(n: String): String =
     n.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.take(2).joinToString("") { it.take(1).uppercase() }.ifEmpty { "?" }
@@ -256,14 +271,13 @@ private fun Widget(w: DashboardWidget, s: DashboardState, navigate: (String) -> 
                 TxListItem(r, onClick = { navigate(Routes.txDetail(r.tx.id)) })
             }
         }
-        DashboardWidget.OUTSTANDING -> SectionCard(
-            stringResource(R.string.outstanding),
-            action = { TextButton(onClick = { navigate(Routes.OUTSTANDING) }) { Text(stringResource(R.string.view_all)) } },
-        ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                StatTile(stringResource(R.string.payables), s.payables, AppTheme.finance.expense, AppTheme.finance.expenseContainer, Modifier.weight(1f))
-                StatTile(stringResource(R.string.receivables), s.receivables + s.splitReceivable, AppTheme.finance.income, AppTheme.finance.incomeContainer, Modifier.weight(1f))
-            }
+        DashboardWidget.OUTSTANDING -> Column {
+            val rec = s.receivables + s.splitReceivable
+            val mx = maxOf(s.payables, rec, 1L).toFloat()
+            val rounded = LocalWide.current
+            MoneyBlock(stringResource(R.string.payables), s.payables, Icons.Rounded.ErrorOutline, AppTheme.finance.alertBlock, AppTheme.finance.onAlertBlock, s.payables / mx, { navigate(Routes.OUTSTANDING) }, rounded)
+            if (rounded) Spacer(Modifier.height(Spacing.sm))
+            MoneyBlock(stringResource(R.string.receivables), rec, Icons.Rounded.Savings, AppTheme.finance.heroContainer, AppTheme.finance.onHero, rec / mx, { navigate(Routes.OUTSTANDING) }, rounded)
         }
         DashboardWidget.BUDGETS -> SectionCard(
             stringResource(R.string.budgets_this_month),
@@ -324,52 +338,98 @@ private fun SectionTitle(text: String) {
     Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = Spacing.sm).semantics { heading() })
 }
 
-/** Navy hero: net balance, period picker, and income/expense tiles with change vs previous period. */
+/**
+ * Editorial hero on the sage page: caption, a big balance with dimmed paise, then income and
+ * expense on thin rules with "barcode" line fields whose height shows their size.
+ */
 @Composable
 private fun HeroCard(s: DashboardState, vm: DashboardViewModel) {
     val sum = s.summary ?: return
-    val onHero = AppTheme.finance.onHero
-    Card(colors = CardDefaults.cardColors(containerColor = AppTheme.finance.heroContainer), shape = MaterialTheme.shapes.extraLarge) {
-        Column(Modifier.fillMaxWidth().padding(Spacing.xl)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.net_balance), color = onHero.copy(alpha = 0.75f), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
-                PeriodSelector(s.preset, s.range, vm::selectPeriod, onDark = true)
-            }
-            Spacer(Modifier.height(Spacing.sm))
-            Text(Money.format(sum.net), color = onHero, style = MaterialTheme.typography.displaySmall.merge(AmountStyle), maxLines = 1)
-            val change = pct(s.netChange)
-            Text(
-                if (change == null) stringResource(R.string.no_previous_data)
-                else (if ((s.netChange ?: 0.0) >= 0) "▲ " else "▼ ") + stringResource(R.string.vs_previous, change),
-                color = onHero.copy(alpha = 0.75f), style = MaterialTheme.typography.labelMedium,
-            )
-            Spacer(Modifier.height(Spacing.lg))
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                HeroTile(stringResource(R.string.income), sum.income, Icons.Rounded.ArrowDownward, s.incomeChange, Modifier.weight(1f))
-                HeroTile(stringResource(R.string.expense), sum.expense, Icons.Rounded.ArrowUpward, s.expenseChange, Modifier.weight(1f))
-            }
-            Spacer(Modifier.height(Spacing.md))
-            Text(stringResource(R.string.transactions_count, sum.count), color = onHero.copy(alpha = 0.7f), style = MaterialTheme.typography.labelSmall)
+    val ink = MaterialTheme.colorScheme.onSurface
+    Column(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Caption(stringResource(R.string.net_balance), Modifier.weight(1f))
+            PeriodSelector(s.preset, s.range, vm::selectPeriod)
         }
+        Spacer(Modifier.height(Spacing.xs))
+        val net = Money.format(sum.net)
+        AmountText(
+            net,
+            style = if (net.length > 13) MaterialTheme.typography.displaySmall else MaterialTheme.typography.displayMedium,
+            color = if (sum.net < 0) AppTheme.finance.expense else ink,
+            modifier = Modifier.semantics { contentDescription = net },
+        )
+        val change = pct(s.netChange)
+        Text(
+            if (change == null) stringResource(R.string.no_previous_data)
+            else (if ((s.netChange ?: 0.0) >= 0) "▲ " else "▼ ") + stringResource(R.string.vs_previous, change),
+            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium,
+        )
+        Spacer(Modifier.height(Spacing.xl))
+        val max = maxOf(sum.income, sum.expense, 1L).toFloat()
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().height(196.dp)) {
+            val w = maxWidth
+            // Income: full-width rule, tall line field on the right
+            Column(Modifier.fillMaxWidth()) {
+                FigureRow(stringResource(R.string.income), sum.income, s.incomeChange)
+                Hairline()
+            }
+            BarcodeLines(
+                sum.income / max,
+                Modifier.align(Alignment.BottomEnd).width(w * 0.3f).height(150.dp),
+                color = ink.copy(alpha = 0.5f),
+            )
+            // Expense: shorter rule, line field under it
+            Column(Modifier.padding(top = 86.dp).width(w * 0.66f)) {
+                FigureRow(stringResource(R.string.expense), sum.expense, s.expenseChange)
+                Hairline()
+            }
+            BarcodeLines(
+                sum.expense / max,
+                Modifier.align(Alignment.BottomStart).padding(start = w * 0.28f).width(w * 0.36f).height(64.dp),
+                color = ink.copy(alpha = 0.4f),
+            )
+        }
+        Spacer(Modifier.height(Spacing.sm))
+        Caption(stringResource(R.string.transactions_count, sum.count))
     }
 }
 
 @Composable
-private fun HeroTile(label: String, amount: Long, icon: ImageVector, change: Double?, modifier: Modifier) {
-    val onHero = AppTheme.finance.onHero
-    val desc = "$label ${Money.format(amount)}"
-    Surface(color = Color.White.copy(alpha = 0.10f), shape = MaterialTheme.shapes.medium, modifier = modifier.semantics(mergeDescendants = true) { contentDescription = desc }) {
-        Column(Modifier.padding(Spacing.md)) {
+private fun FigureRow(label: String, amount: Long, change: Double?) {
+    val text = Money.format(amount)
+    Row(
+        Modifier.fillMaxWidth().padding(bottom = 6.dp).semantics(mergeDescendants = true) { contentDescription = "$label $text" },
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Caption(label)
+            pct(change)?.let { Text((if ((change ?: 0.0) >= 0) "+" else "−") + it + "%", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
+        AmountText(text, MaterialTheme.typography.headlineSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Normal))
+    }
+}
+
+/** Full-width colour block (coral = to pay, olive = to receive) with a big figure and ↗. */
+@Composable
+private fun MoneyBlock(label: String, amount: Long, icon: ImageVector, container: Color, onColor: Color, fraction: Float, onOpen: () -> Unit, rounded: Boolean) {
+    val text = Money.format(amount)
+    Surface(
+        color = container, shape = if (rounded) MaterialTheme.shapes.large else androidx.compose.ui.graphics.RectangleShape,
+        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpen).semantics(mergeDescendants = true) { contentDescription = "$label $text" },
+    ) {
+        Column(Modifier.padding(horizontal = Spacing.screen, vertical = Spacing.xl)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(color = Color.White.copy(alpha = 0.16f), shape = CircleShape, modifier = Modifier.size(24.dp)) {
-                    Box(contentAlignment = Alignment.Center) { Icon(icon, contentDescription = null, tint = onHero, modifier = Modifier.size(14.dp)) }
-                }
-                Spacer(Modifier.width(6.dp))
-                Text(label, color = onHero.copy(alpha = 0.8f), style = MaterialTheme.typography.labelMedium)
+                Icon(icon, contentDescription = null, tint = onColor, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(Spacing.sm))
+                Caption(label, Modifier.weight(1f), color = onColor)
+                ArrowCircle(label, onOpen, tint = onColor, container = onColor.copy(alpha = 0.16f))
             }
-            Spacer(Modifier.height(Spacing.sm))
-            Text(Money.compact(amount), color = onHero, style = MaterialTheme.typography.titleLarge.merge(AmountStyle), maxLines = 1)
-            pct(change)?.let { Text((if ((change ?: 0.0) >= 0) "+" else "−") + it + "%", color = onHero.copy(alpha = 0.7f), style = MaterialTheme.typography.labelSmall) }
+            Spacer(Modifier.height(Spacing.xl))
+            Row(verticalAlignment = Alignment.Bottom) {
+                AmountText(text, MaterialTheme.typography.displaySmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Light), color = onColor, dimAlpha = 0.5f, modifier = Modifier.weight(1f))
+                BarcodeLines(fraction.coerceAtLeast(0.25f), Modifier.width(88.dp).height(40.dp), color = onColor.copy(alpha = 0.7f), gap = 6.dp)
+            }
         }
     }
 }
@@ -380,7 +440,7 @@ private data class QuickAction(val label: Int, val icon: ImageVector, val route:
 private fun QuickActions(s: DashboardState, navigate: (String) -> Unit) {
     val actions = buildList {
         if (s.canAdd) {
-            add(QuickAction(R.string.add_expense, Icons.Rounded.Add, Routes.txEdit()))
+            add(QuickAction(R.string.add_expense, Icons.Rounded.Add, Routes.txEdit())) // thin "+" in a circle
             add(QuickAction(R.string.add_income, Icons.Rounded.Savings, Routes.txEdit(type = "INCOME")))
         }
         if (s.canReports) add(QuickAction(R.string.tab_reports, Icons.Rounded.BarChart, Routes.REPORTS))
@@ -394,16 +454,9 @@ private fun QuickActions(s: DashboardState, navigate: (String) -> Unit) {
                 Modifier.weight(1f).clip(MaterialTheme.shapes.medium).clickable(role = Role.Button) { navigate(a.route) }.padding(vertical = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Surface(
-                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    shape = MaterialTheme.shapes.large,
-                    modifier = Modifier.size(56.dp),
-                ) {
-                    Box(contentAlignment = Alignment.Center) { Icon(a.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
-                }
-                Spacer(Modifier.height(6.dp))
-                Text(label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                OutlineCircle(56.dp) { Icon(a.icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(22.dp)) }
+                Spacer(Modifier.height(Spacing.sm))
+                Text(label.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
     }

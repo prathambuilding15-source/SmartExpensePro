@@ -20,6 +20,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -117,20 +120,25 @@ fun TxListItem(row: TxRow, onClick: () -> Unit, modifier: Modifier = Modifier, s
     val stateText = paymentStateLabel(state)
     val statusText = statusLabel(t.status)
     val a11y = "$typeText, ${t.title}, ${Money.format(t.amount)}, ${row.categoryName ?: ""}, ${DateRanges.formatDate(t.date)}, $stateText, $statusText"
+    // Tinted icon column: each category gets one of the olive tones, so rows read as stripes
+    val steps = AppTheme.finance.iconSteps
+    val tone = steps[((row.categoryName ?: t.title).hashCode() and 0x7fffffff) % steps.size]
     Row(
         modifier
             .fillMaxWidth()
-            .heightIn(min = Spacing.minTouch)
+            .height(androidx.compose.foundation.layout.IntrinsicSize.Min)
+            .heightIn(min = 64.dp)
             .clickable(onClick = onClick)
-            .semantics(mergeDescendants = true) { contentDescription = a11y }
-            .padding(vertical = 10.dp),
+            .semantics(mergeDescendants = true) { contentDescription = a11y },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconBadge(categoryIcon(row.categoryIcon), tint = color, container = color.copy(alpha = 0.10f), size = 44)
+        Box(Modifier.width(52.dp).fillMaxHeight().background(tone), contentAlignment = Alignment.Center) {
+            Icon(categoryIcon(row.categoryIcon), contentDescription = null, tint = AppTheme.finance.onIconStep, modifier = Modifier.size(22.dp))
+        }
         Spacer(Modifier.width(Spacing.md))
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f).padding(vertical = 10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(t.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                Text(t.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 if (t.isPersonal) {
                     Spacer(Modifier.width(4.dp))
                     Icon(Icons.Rounded.Lock, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.outline)
@@ -141,19 +149,19 @@ fun TxListItem(row: TxRow, onClick: () -> Unit, modifier: Modifier = Modifier, s
                 }
             }
             Text(
-                listOfNotNull(row.categoryName, row.partyName ?: row.paymentMethodName, if (showDate) DateRanges.formatDate(t.date) else null).joinToString(" · "),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                listOfNotNull(row.categoryName, row.partyName ?: row.paymentMethodName).joinToString(" · ").uppercase(),
+                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
         Spacer(Modifier.width(Spacing.sm))
-        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
+        Column(Modifier.padding(end = Spacing.md, top = 10.dp, bottom = 10.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            com.smartexpense.pro.ui.components.AmountText(
                 (if (t.type == TxType.INCOME) "+" else "−") + Money.format(t.amount),
-                style = MaterialTheme.typography.titleSmall.merge(com.smartexpense.pro.ui.theme.AmountStyle),
+                style = MaterialTheme.typography.titleMedium,
                 color = if (t.type == TxType.INCOME) AppTheme.finance.income else MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
             )
+            if (showDate) Text(DateRanges.formatDate(t.date).uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             when {
                 t.status != ApprovalStatus.APPROVED -> StatusChip(t.status)
                 state != PaymentState.PAID -> Text(

@@ -339,7 +339,7 @@ private fun FeedbackSnackbar(data: androidx.compose.material3.SnackbarData) {
             Icon(
                 if (isError) Icons.Rounded.ErrorOutline else Icons.Rounded.CheckCircle, contentDescription = null,
                 // inverseSurface is dark in light mode and light in dark mode: pick a green that reads on it
-                tint = if (isError) cs.error else if (cs.surface.luminance() < 0.5f) androidx.compose.ui.graphics.Color(0xFF15803D) else androidx.compose.ui.graphics.Color(0xFF4ADE80),
+                tint = if (isError) cs.error else if (cs.surface.luminance() < 0.5f) androidx.compose.ui.graphics.Color(0xFF2C5A27) else androidx.compose.ui.graphics.Color(0xFFA9CF94),
             )
             androidx.compose.foundation.layout.Spacer(Modifier.width(12.dp))
             Text(data.visuals.message, style = androidx.compose.material3.MaterialTheme.typography.bodyMedium)

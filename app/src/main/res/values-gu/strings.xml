@@ -502,6 +502,9 @@
     <string name="theme_dark">ડાર્ક</string>
     <string name="theme_light">લાઇટ</string>
     <string name="title_field">શીર્ષક</string>
+    <string name="title_light_more">સંચાલન</string>
+    <string name="title_light_reports">તમારો વ્યવસાય</string>
+    <string name="title_light_transactions">બધા તાજેતરના</string>
     <string name="top_categories">મુખ્ય શ્રેણીઓ</string>
     <string name="total">કુલ</string>
     <string name="total_due">કુલ બાકી</string>

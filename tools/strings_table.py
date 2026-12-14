@@ -1,5 +1,8 @@
 # key | English | Hindi | Gujarati
 T = r"""
+title_light_transactions|All recent|सभी हालिया|બધા તાજેતરના
+title_light_reports|Your business|आपका व्यापार|તમારો વ્યવસાય
+title_light_more|Manage|प्रबंधन|સંચાલન
 no_entries_yet|No entries yet for this period|इस अवधि में अभी कोई प्रविष्टि नहीं|આ સમયગાળામાં હજુ કોઈ એન્ટ્રી નથી
 add_first_entry|Add your first entry|अपनी पहली प्रविष्टि जोड़ें|તમારી પહેલી એન્ટ્રી ઉમેરો
 share_as_pdf|Share as PDF|PDF के रूप में शेयर करें|PDF તરીકે શેર કરો

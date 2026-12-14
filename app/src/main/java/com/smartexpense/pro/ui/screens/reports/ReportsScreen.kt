@@ -315,7 +315,7 @@ fun ReportsScreen(vm: ReportsViewModel = hiltViewModel()) {
     var picker by remember { mutableStateOf(false) }
 
     Scaffold(
-        topBar = { AppTopBar(stringResource(R.string.tab_reports)) },
+        topBar = { AppTopBar(stringResource(R.string.tab_reports), eyebrow = stringResource(R.string.title_light_reports)) },
         bottomBar = {
             if (vm.canExport) {
                 Surface(color = MaterialTheme.colorScheme.surfaceContainerLowest, shadowElevation = 6.dp) {

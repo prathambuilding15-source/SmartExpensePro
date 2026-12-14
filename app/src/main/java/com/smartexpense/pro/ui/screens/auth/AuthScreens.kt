@@ -46,6 +46,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import com.smartexpense.pro.ui.readableWidth
@@ -444,11 +445,13 @@ private fun PinPad(enabled: Boolean, canSubmit: Boolean, onDigit: (Char) -> Unit
                 PinKey("0", key, enabled) { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove); onDigit('0') }
                 val okDesc = stringResource(R.string.ok)
                 val bg by androidx.compose.animation.animateColorAsState(
-                    if (canSubmit && enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant, label = "ok",
+                    if (canSubmit && enabled) MaterialTheme.colorScheme.secondary else androidx.compose.ui.graphics.Color.Transparent, label = "ok",
                 )
-                val fg = if (canSubmit && enabled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                val fg = if (canSubmit && enabled) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                 Box(
-                    Modifier.size(key).clip(CircleShape).background(bg).clickable(enabled = enabled && canSubmit) { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); onSubmit() }
+                    Modifier.size(key).clip(CircleShape).background(bg)
+                        .border(1.dp, if (canSubmit && enabled) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f), CircleShape)
+                        .clickable(enabled = enabled && canSubmit) { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); onSubmit() }
                         .semantics { contentDescription = okDesc; role = androidx.compose.ui.semantics.Role.Button },
                     contentAlignment = Alignment.Center,
                 ) { Icon(Icons.Rounded.Check, contentDescription = null, tint = fg, modifier = Modifier.size(30.dp)) }
@@ -460,11 +463,12 @@ private fun PinPad(enabled: Boolean, canSubmit: Boolean, onDigit: (Char) -> Unit
 @Composable
 private fun PinKey(label: String, size: androidx.compose.ui.unit.Dp, enabled: Boolean, onClick: () -> Unit) {
     Box(
-        Modifier.size(size).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f))
+        Modifier.size(size).clip(CircleShape)
+            .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f), CircleShape)
             .clickable(enabled = enabled, onClick = onClick)
             .semantics(mergeDescendants = true) { role = androidx.compose.ui.semantics.Role.Button },
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
+        Text(label, style = MaterialTheme.typography.displaySmall.copy(fontSize = androidx.compose.ui.unit.TextUnit(if (size < 56.dp) 22f else 28f, androidx.compose.ui.unit.TextUnitType.Sp), fontWeight = androidx.compose.ui.text.font.FontWeight.Light), color = MaterialTheme.colorScheme.onSurface)
     }
 }

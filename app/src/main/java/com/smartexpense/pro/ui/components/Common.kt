@@ -32,6 +32,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.background
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -54,7 +55,15 @@ import com.smartexpense.pro.ui.theme.Spacing
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AppTopBar(title: String, onBack: (() -> Unit)? = null, actions: @Composable () -> Unit = {}) {
+fun AppTopBar(title: String, onBack: (() -> Unit)? = null, eyebrow: String? = null, actions: @Composable () -> Unit = {}) {
+    if (eyebrow != null && onBack == null) {
+        // Main screens: actions on top, big two-tone title below ("All recent / History")
+        Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(start = Spacing.screen, end = Spacing.xs, top = Spacing.xs, bottom = Spacing.md)) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) { actions() }
+            com.smartexpense.pro.ui.components.TwoToneTitle(eyebrow, title)
+        }
+        return
+    }
     TopAppBar(
         title = { Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() }) },
         navigationIcon = {
@@ -78,20 +87,21 @@ fun SectionCard(
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
+        // Flat lighter-sage panel, no outline; small capital title over a thin rule
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        shape = MaterialTheme.shapes.large,
+        shape = MaterialTheme.shapes.medium,
     ) {
         Column(Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.md)) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 40.dp)) {
                 Text(
-                    title, style = MaterialTheme.typography.titleMedium,
+                    title.uppercase(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f).semantics { heading() },
                 )
                 action?.invoke()
             }
-            Spacer(Modifier.height(Spacing.sm))
+            com.smartexpense.pro.ui.components.Hairline()
+            Spacer(Modifier.height(Spacing.md))
             content()
         }
     }

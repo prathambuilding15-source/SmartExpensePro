@@ -20,8 +20,9 @@ import javax.inject.Singleton
 class InUseException(val count: Int) : IllegalStateException("Item is used by $count records")
 
 val CATEGORY_COLORS: List<Long> = listOf(
-    0xFF1D4ED8, 0xFF0E7490, 0xFF7C3AED, 0xFFC2410C, 0xFF047857, 0xFFBE185D,
-    0xFF4338CA, 0xFFB45309, 0xFF475569, 0xFF0369A1, 0xFF9333EA, 0xFF15803D,
+    // Earthy tones that sit well on the sage theme (new installs; users can still pick any colour)
+    0xFF3E4539, 0xFFDE6E4B, 0xFFB38F2A, 0xFF6B7363, 0xFFA3593F, 0xFF6E8B5E,
+    0xFF4F6E6A, 0xFF7D5A6B, 0xFF8E9180, 0xFF5E6657, 0xFFC97B3C, 0xFF2C5A27,
 )
 
 /** Categories, subcategories, payment methods, parties and budgets. */
