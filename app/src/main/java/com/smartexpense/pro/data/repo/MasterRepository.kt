@@ -17,7 +17,7 @@ import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
-private const val PALETTE_KEY = "category_palette_v4"
+private const val PALETTE_KEY = "category_palette_v5"
 
 class InUseException(val count: Int) : IllegalStateException("Item is used by $count records")
 
@@ -38,6 +38,13 @@ val CATEGORY_COLORS: List<Long> = listOf(
     0xFF5560D6, // indigo
     0xFF8E5E42, // brown
     0xFF56707F, // slate
+)
+
+/** Income categories use the "money in" colours (green, teal, cyan); expenses use the rest first. */
+val INCOME_COLORS: List<Long> = listOf(0xFF4F8A1E, 0xFF168A66, 0xFF1A86A0)
+val EXPENSE_COLORS: List<Long> = listOf(
+    0xFF2F78C4, 0xFFC2416E, 0xFF6B62D0, 0xFFC9542B, 0xFFA8439A, 0xFFCC3E3D,
+    0xFF5560D6, 0xFF8E5E42, 0xFF56707F, 0xFF1A86A0, 0xFF168A66, 0xFF4F8A1E,
 )
 
 /** Colours the app seeded in earlier versions; categories still using one get the new palette once. */
@@ -168,10 +175,12 @@ class MasterRepository @Inject constructor(
         val all = categories.all()
         if (all.isEmpty()) return // fresh install: seeding uses the new palette
         var i = 0
+        var inc = 0
+        var exp = 0
         val newColor = HashMap<Long, Long>()
         all.filter { it.parentId == null }.sortedWith(compareBy({ it.type }, { it.id })).forEach { c ->
             if (c.colorArgb in LEGACY_SEED_COLORS) {
-                val nc = CATEGORY_COLORS[i++ % CATEGORY_COLORS.size]
+                val nc = if (c.type == TxType.INCOME) INCOME_COLORS[inc++ % INCOME_COLORS.size] else EXPENSE_COLORS[exp++ % EXPENSE_COLORS.size]
                 newColor[c.id] = nc
                 categories.setColor(c.id, nc)
             }
@@ -187,7 +196,9 @@ class MasterRepository @Inject constructor(
         if (categories.all().isNotEmpty()) return
         fun s(id: Int) = context.getString(id)
         var colorIdx = 0
-        fun color() = CATEGORY_COLORS[colorIdx++ % CATEGORY_COLORS.size]
+        var incomeIdx = 0
+        fun color() = EXPENSE_COLORS[colorIdx++ % EXPENSE_COLORS.size]
+        fun incomeColor() = INCOME_COLORS[incomeIdx++ % INCOME_COLORS.size]
         data class Seed(val name: Int, val icon: String, val children: List<Int> = emptyList())
         val expenseTree = listOf(
             Seed(R.string.seed_rent, "home"),
@@ -209,7 +220,7 @@ class MasterRepository @Inject constructor(
             }
         }
         listOf(R.string.seed_sales to "store", R.string.seed_services to "handshake", R.string.seed_other_income to "savings").forEach { (n, icon) ->
-            categories.upsert(CategoryEntity(name = s(n), type = TxType.INCOME, colorArgb = color(), iconKey = icon))
+            categories.upsert(CategoryEntity(name = s(n), type = TxType.INCOME, colorArgb = incomeColor(), iconKey = icon))
         }
         methods.insertAll(
             listOf(
