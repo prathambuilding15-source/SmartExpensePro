@@ -33,15 +33,18 @@ class AppSmokeTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
 
     private fun s(id: Int) = rule.activity.getString(id)
-    private fun exists(text: String) = rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+    // ignoreCase: the design shows some labels in capitals ("ADD EXPENSE")
+    private fun exists(text: String) = rule.onAllNodesWithText(text, ignoreCase = true).fetchSemanticsNodes().isNotEmpty()
     private fun waitFor(text: String, ms: Long = 20_000) = rule.waitUntil(ms) { exists(text) }
     private fun tap(text: String) {
-        rule.onAllNodesWithText(text).onFirst()
+        // Prefer the clickable node (button/tab) over a heading with the same words
+        val clickable = rule.onAllNodes(hasText(text, ignoreCase = true) and hasClickAction())
+        (if (clickable.fetchSemanticsNodes().isNotEmpty()) clickable.onFirst() else rule.onAllNodesWithText(text, ignoreCase = true).onFirst())
             .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         rule.waitForIdle()
     }
     private fun tapScrolled(text: String) {
-        rule.onAllNodesWithText(text).onFirst().performScrollTo()
+        rule.onAllNodesWithText(text, ignoreCase = true).onFirst().performScrollTo()
             .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         rule.waitForIdle()
     }
@@ -54,7 +57,7 @@ class AppSmokeTest {
         val lists = rule.onAllNodes(androidx.compose.ui.test.hasScrollAction()).fetchSemanticsNodes()
         if (lists.isNotEmpty() && !exists(text)) {
             rule.onAllNodes(androidx.compose.ui.test.hasScrollAction()).onFirst()
-                .performScrollToNode(androidx.compose.ui.test.hasText(text))
+                .performScrollToNode(androidx.compose.ui.test.hasText(text, ignoreCase = true))
             rule.waitForIdle()
         }
     }
@@ -75,7 +78,7 @@ class AppSmokeTest {
 
     /** Taps a navigation tab (bottom bar or side rail), not a screen title with the same text. */
     private fun tab(id: Int) {
-        rule.onAllNodes(hasText(s(id)) and hasClickAction()).onFirst()
+        rule.onAllNodes(hasText(s(id), ignoreCase = true) and hasClickAction()).onFirst()
             .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         settle()
     }
@@ -236,7 +239,7 @@ class AppSmokeTest {
                     tab(R.string.tab_more); shot("${name}_4_more")
                     tab(R.string.tab_dashboard)
                     scrollTo(s(R.string.add_expense))
-                    rule.onAllNodes(hasText(s(R.string.add_expense)) and hasClickAction()).onFirst()
+                    rule.onAllNodes(hasText(s(R.string.add_expense), ignoreCase = true) and hasClickAction()).onFirst()
                         .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
                     waitFor(s(R.string.title_field)); shot("${name}_5_add_expense")
                     Espresso.pressBack(); settle()
